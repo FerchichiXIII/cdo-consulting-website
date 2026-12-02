@@ -1,0 +1,140 @@
+# CDO Consulting — site web officiel
+
+Site vitrine bilingue (FR / EN) de **CDO Consulting — Cabinet Dhia Ouni De Consulting**, orienté marché français :
+comptabilité & fiscalité, paie & social, finance & contrôle de gestion, consulting & stratégie.
+
+- **Site statique** généré par un script Node sans dépendance (`build.mjs`) → dossier `dist/`
+- **Formulaire de demande en 7 étapes** avec envoi réel par email (Cloudflare Pages Function + Resend) et message WhatsApp prérempli
+- **Hébergement visé : Cloudflare Pages** (offre gratuite)
+
+---
+
+## 1. Démarrage rapide
+
+Prérequis : Node.js 18 ou plus. Aucune installation `npm install` n'est nécessaire.
+
+```bash
+npm run dev        # construit le site et lance http://localhost:8788
+npm test           # construit + tests de la fonction email + vérification des liens/SEO
+npm run build      # construit uniquement dist/
+npm run images     # régénère og-fr.png, og-en.png, icônes (nécessite Google Chrome)
+```
+
+Pour tester l'envoi d'email en local : copier `.dev.vars.example` en `.dev.vars` et renseigner une vraie clé Resend.
+Sans clé, le formulaire affiche honnêtement « votre demande n'a pas été transmise » et propose WhatsApp / email.
+
+## 2. Structure
+
+```
+build.mjs                     Générateur (pages FR + EN, sitemap, robots, manifest)
+src/config.mjs                ★ Configuration PUBLIQUE : contact, réseaux sociaux, pixels, Turnstile
+src/content/services.mjs      Contenu détaillé des 4 départements (FR/EN)
+src/templates/layout.mjs      En-tête dynamique, méga-menu, menu mobile, pied de page, consentement
+src/templates/pages.mjs       Toutes les pages (accueil, services, cabinet, qualité, demande, contact, légal)
+src/templates/illustrations.mjs  Illustrations SVG originales aux couleurs de la marque
+src/templates/icons.mjs       Jeu d'icônes SVG
+shared/form-schema.js         ★ Schéma du formulaire (questions, options, validation) — partagé client/serveur
+functions/api/inquiry.js      ★ Fonction serveur : validation, anti-spam, envoi email via Resend
+static/                       CSS, JS, images, _headers (sécurité), _redirects, favicon
+scripts/                      Serveur local, tests, génération d'images
+dist/                         Site généré (ne pas modifier à la main)
+```
+
+URLs : le français est à la racine (`/`, `/services/comptabilite-fiscalite/`…), l'anglais sous `/en/`.
+
+## 3. Configuration publique (`src/config.mjs`)
+
+| Clé | Rôle |
+|---|---|
+| `contact.*` | Email, téléphone, WhatsApp, adresse (déjà renseignés) |
+| `social.facebook / instagram / tiktok` | URL des comptes officiels. **Vides** = icônes grisées « bientôt disponible », non cliquables |
+| `tracking.metaPixelId` | ID du Meta Pixel (Facebook/Instagram). Chargé **uniquement après consentement** |
+| `tracking.tiktokPixelId` | ID du TikTok Pixel. Chargé **uniquement après consentement** |
+| `turnstileSiteKey` | Clé publique Cloudflare Turnstile (anti-robot, optionnel) |
+
+Ces valeurs sont publiques par nature. Après modification : `npm run build` (ou redéploiement).
+Dès qu'un pixel est renseigné, le bandeau cookies apparaît automatiquement (Tout refuser / Personnaliser / Tout accepter).
+
+Évènements de conversion envoyés aux pixels (après consentement uniquement) :
+
+| Évènement site | Meta | TikTok |
+|---|---|---|
+| Vue de la page Contact | `ViewContent` | `ViewContent` |
+| Début du formulaire | `FormStart` (custom) | `ClickButton` |
+| Envoi réussi (confirmé par le serveur) | `Lead` | `SubmitForm` |
+| Clic WhatsApp | `Contact` | `Contact` |
+| Clic email | `Contact` | `Contact` |
+
+## 4. Variables d'environnement (secrets — Cloudflare uniquement)
+
+À définir dans Cloudflare : *Workers & Pages → projet → Settings → Variables and Secrets* (type **Secret** pour les clés).
+
+| Variable | Obligatoire | Exemple / rôle |
+|---|---|---|
+| `RESEND_API_KEY` | oui | Clé API Resend (`re_…`). **Ne jamais la mettre dans le code** |
+| `MAIL_FROM` | oui | `CDO Consulting <site@consulting-cdo.com>` — domaine vérifié dans Resend |
+| `MAIL_TO` | non | Destinataire. Par défaut : `dhiaouni@consulting-cdo.com` |
+| `TURNSTILE_SECRET` | non | Clé secrète Turnstile (si `turnstileSiteKey` est renseignée) |
+| `ALLOWED_ORIGINS` | recommandé | `https://consulting-cdo.com,https://www.consulting-cdo.com` |
+
+La fonction ne répond « succès » que si Resend a réellement accepté l'email (identifiant de message reçu).
+Sinon le visiteur voit un message d'échec clair, ses réponses sont conservées et WhatsApp / email lui sont proposés.
+
+## 5. Déploiement sur Cloudflare Pages
+
+1. Créer un compte Cloudflare gratuit et y ajouter le domaine `consulting-cdo.com` (changer les serveurs DNS chez le registrar actuel, ou transférer le domaine).
+2. Pousser ce dossier sur un dépôt GitHub/GitLab privé.
+3. Cloudflare → *Workers & Pages → Create → Pages → Connect to Git* → choisir le dépôt :
+   - **Build command** : `node build.mjs`
+   - **Build output directory** : `dist`
+   - **Root directory** : le dossier contenant `build.mjs`
+   - Variable d'environnement de build : `NODE_VERSION = 20`
+   Le dossier `functions/` est détecté automatiquement (→ `/api/inquiry`).
+4. Ajouter les variables de la section 4, puis redéployer.
+5. *Custom domains* → ajouter `consulting-cdo.com` et `www.consulting-cdo.com`. Créer une règle de redirection `www` → domaine nu (Rules → Redirect Rules).
+6. Vérifier : envoyer une demande test depuis le site en production et contrôler sa réception.
+
+Alternative sans Git : `npx wrangler pages deploy dist` (nécessite d'abord `npm run build`, et le dossier `functions/` à côté).
+
+### Mise en place de Resend (envoi des emails)
+1. Créer un compte sur resend.com, ajouter le domaine `consulting-cdo.com`.
+2. Ajouter dans le DNS Cloudflare les enregistrements fournis par Resend (SPF/DKIM, sur un sous-domaine d'envoi). Ils n'affectent pas la réception de vos emails.
+3. Créer une clé API « Sending access » → la mettre dans `RESEND_API_KEY`.
+
+## 6. Coûts (budget quasi nul) — à vérifier au moment de la souscription
+
+| Poste | Coût indicatif | Remarques |
+|---|---|---|
+| Hébergement Cloudflare Pages | 0 € | Offre gratuite : bande passante illimitée pour le statique, 500 déploiements/mois |
+| Fonction `/api/inquiry` | 0 € | Offre gratuite Workers : 100 000 requêtes/jour |
+| Envoi d'email Resend | 0 € | Offre gratuite : environ 3 000 emails/mois, 100/jour — largement suffisant |
+| Turnstile (anti-robot) | 0 € | Gratuit |
+| Nom de domaine `.com` | ≈ 10–15 €/an | Renouvellement annuel ; Cloudflare Registrar facture au prix coûtant |
+| **Boîte mail professionnelle** | 0 à ≈ 6 €/mois/utilisateur | **Non fournie par Cloudflare Pages.** Cloudflare Email Routing (gratuit) ne fait que *rediriger* vers une boîte existante (Gmail…) sans permettre d'envoyer depuis l'adresse. Pour une vraie boîte `dhiaouni@consulting-cdo.com` : Zoho Mail, Google Workspace, Microsoft 365… |
+
+Limites des offres gratuites : quotas journaliers (emails, requêtes), pas de support prioritaire. Au-delà, les offres payantes démarrent autour de quelques dollars par mois.
+
+## 7. Sécurité, vie privée, accessibilité
+
+- En-têtes de sécurité dans `static/_headers` (CSP, HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy).
+- Aucun secret côté navigateur ; `npm test` vérifie l'absence de clé dans la configuration publique.
+- Anti-spam : champ piège (honeypot), délai minimal de remplissage, vérification d'origine, Turnstile optionnel, validation serveur complète, échappement HTML.
+- Aucune police Google ni service tiers chargé sans consentement ; boutons de partage = simples liens.
+- Brouillon du formulaire conservé uniquement dans le navigateur (`sessionStorage`), effacé après envoi.
+- HTML sémantique, navigation clavier (méga-menu, menu mobile avec piège de focus, Échap), contrastes AA, `prefers-reduced-motion` respecté, site utilisable sans animation.
+
+## 8. Tests réalisés
+
+- `npm test` : 19 tests de la fonction email (1, 2, 3 et 4 départements, validation, anti-spam, origine, absence de clé → échec explicite, erreur fournisseur, JSON invalide, contenu WhatsApp) + vérification statique des 27 pages (liens, ancres, titres, descriptions, canonical, hreflang, Open Graph, contenu interdit comme les références client).
+- Navigateur : absence de débordement horizontal sur toutes les pages à 320, 375, 414, 768, 1024, 1280 et 1920 px ; parcours complet du formulaire sur mobile (validation, focus, défilement en haut de chaque étape sous l'en-tête, retour arrière, désélection/resélection d'un département sans perte, récapitulatif, message WhatsApp long, double clic sur Envoyer, écran de confirmation) ; menu mobile ; méga-menu ; consentement (aucun pixel avant accord).
+- **Non testé ici** : envoi réel via Resend (nécessite la clé et le domaine vérifié), Safari iOS / Android sur appareils physiques — à faire après la mise en ligne.
+
+## 9. À compléter / confirmer avant la mise en ligne
+
+1. **Mentions légales** : forme juridique, capital, adresse complète, RNE, matricule fiscal, droit applicable (repères `[surlignés]`).
+2. **Politique de confidentialité** : représentant UE (art. 27 RGPD) ou justification d'exemption, clauses contractuelles types, durées de conservation, fournisseur de messagerie.
+3. **Contenus issus de la présentation, à valider par Dhia Ouni** : objectif de clôture à J+5, règles DOM en paie, comptes annuels et consolidés, déplacements du gérant en France, profil « expert financier ».
+4. **Positionnement réglementaire** : la présentation indique que le gérant (présenté sur le site comme « expert financier ») « signe » les travaux ; le site le présente comme une validation interne, la responsabilité réglementaire restant au client ou à l'expert-comptable inscrit à l'Ordre. À confirmer avec un conseil.
+5. **Réseaux sociaux** : renseigner les URL dans `src/config.mjs` une fois les comptes créés.
+6. **Photographies** : le site utilise des illustrations SVG originales (aucune photo de stock). Des photos sous licence peuvent être ajoutées dans `static/assets/img/` et intégrées aux sections hero.
+7. **Exclus volontairement** (confidentiels) : client SAAMP, honoraires, affectations d'équipe propres à un client, démarches de visa.

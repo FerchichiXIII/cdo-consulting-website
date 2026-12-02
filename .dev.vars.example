@@ -1,0 +1,6 @@
+# Copy to .dev.vars for local testing (never commit .dev.vars)
+RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxxxxx
+MAIL_FROM=CDO Consulting <site@consulting-cdo.com>
+MAIL_TO=dhiaouni@consulting-cdo.com
+# TURNSTILE_SECRET=0x...
+# ALLOWED_ORIGINS=https://consulting-cdo.com,https://www.consulting-cdo.com

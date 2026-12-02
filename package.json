@@ -1,0 +1,19 @@
+{
+  "name": "cdo-consulting-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CDO Consulting — bilingual corporate website (static + Cloudflare Pages Function)",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && node scripts/dev-server.mjs",
+    "test": "node build.mjs && node scripts/test-function.mjs && node scripts/check-site.mjs",
+    "images": "node scripts/make-images.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.170.0"
+  }
+}

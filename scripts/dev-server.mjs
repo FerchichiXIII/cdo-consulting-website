@@ -1,0 +1,45 @@
+// Local preview server: serves dist/ and runs functions/api/inquiry.js like Cloudflare Pages would.
+// Env vars are read from .dev.vars (same format as Wrangler). Usage: npm run dev
+import { createServer } from "node:http";
+import { readFile, stat } from "node:fs/promises";
+import { join, extname, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+import * as fn from "../functions/api/inquiry.js";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const DIST = join(ROOT, "dist");
+const PORT = Number(process.env.PORT || 8788);
+const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".xml": "application/xml", ".txt": "text/plain", ".webmanifest": "application/manifest+json", ".json": "application/json" };
+
+const env = {};
+try {
+  for (const line of (await readFile(join(ROOT, ".dev.vars"), "utf8")).split("\n")) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*"?(.*?)"?\s*$/);
+    if (m) env[m[1]] = m[2];
+  }
+} catch { /* no .dev.vars: email sending stays "not configured" */ }
+
+createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`);
+  if (url.pathname === "/api/inquiry") {
+    const body = await new Promise(r => { let d = ""; req.on("data", c => (d += c)); req.on("end", () => r(d)); });
+    const request = new Request(url, { method: req.method, headers: req.headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : body });
+    const handler = req.method === "POST" ? fn.onRequestPost : fn.onRequest;
+    const out = await handler({ request, env });
+    res.writeHead(out.status, Object.fromEntries(out.headers));
+    res.end(await out.text());
+    console.log(req.method, url.pathname, out.status);
+    return;
+  }
+  let p = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
+  let file = join(DIST, p);
+  try { if ((await stat(file)).isDirectory()) file = join(file, "index.html"); } catch { /* fallthrough */ }
+  try {
+    const data = await readFile(file);
+    res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream", "cache-control": "no-store" });
+    res.end(data);
+  } catch {
+    res.writeHead(404, { "content-type": TYPES[".html"] });
+    res.end(await readFile(join(DIST, "404.html")));
+  }
+}).listen(PORT, () => console.log(`CDO preview on http://localhost:${PORT}  (email ${env.RESEND_API_KEY ? "configured" : "NOT configured"})`));
