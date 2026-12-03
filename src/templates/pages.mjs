@@ -183,6 +183,14 @@ export function home(lang, v) {
   </div>
 </section>
 
+${(() => {
+  const words = fr
+    ? ["Clôtures PCG & IFRS", "Tenue comptable", "Déclarations de TVA", "Fichier FEC", "Fiches de paie", "DSN", "Tableaux de bord", "SIG & analyse par ratios", "Budget & trésorerie", "Business plan", "Diagnostic financier"]
+    : ["French GAAP & IFRS closings", "Bookkeeping", "VAT returns", "FEC file", "Payslips", "DSN filings", "Dashboards", "SIG & ratio analysis", "Budget & cash", "Business plans", "Financial diagnosis"];
+  const list = hidden => `<ul class="ticker__list"${hidden ? ' aria-hidden="true"' : ""}>${words.map(w => `<li>${w}</li>`).join("")}</ul>`;
+  return `<section class="ticker" aria-label="${fr ? "Nos domaines d’expertise" : "Our areas of expertise"}"><div class="ticker__track">${list(false)}${list(true)}</div></section>`;
+})()}
+
 <section class="section section--white statement" aria-labelledby="home-statement">
   <div class="container statement__grid">
     <div class="reveal">

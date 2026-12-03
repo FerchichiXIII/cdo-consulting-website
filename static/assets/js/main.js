@@ -93,14 +93,89 @@
   });
 
   /* ------------------------------------------------------------ reveal on scroll */
+  var canAnimate = !reduceMotion && "IntersectionObserver" in window;
+  if (canAnimate) {
+    // Section headings and large photos get their own reveal styles (no template changes needed).
+    document.querySelectorAll(".section-head").forEach(function (el) { if (!el.closest(".reveal")) el.classList.add("reveal", "reveal--head"); });
+    document.querySelectorAll(".feature-split__media, .duo__item, .svc-row__visual--photo").forEach(function (el) {
+      if (!el.closest(".reveal")) el.classList.add("reveal", "reveal--wipe");
+    });
+  }
   var reveals = document.querySelectorAll(".reveal");
-  if (!reduceMotion && "IntersectionObserver" in window) {
+  // Once revealed, drop the reveal classes so hover effects and their timing are not overridden.
+  function settle(el) {
+    var delay = parseFloat(getComputedStyle(el).getPropertyValue("--i")) || 0;
+    setTimeout(function () { el.classList.remove("reveal", "reveal--head", "reveal--wipe", "is-visible"); }, 1300 + delay * 70);
+  }
+  if (canAnimate) {
     var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("is-visible"); io.unobserve(en.target); } });
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("is-visible"); settle(en.target); io.unobserve(en.target); } });
     }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
     reveals.forEach(function (el) { io.observe(el); });
   } else {
     reveals.forEach(function (el) { el.classList.add("is-visible"); });
+  }
+
+  /* ------------------------------------------------------------ motion layer */
+  // Scroll progress bar + gentle parallax on the hero photo.
+  var bar = document.createElement("div");
+  bar.className = "scroll-progress";
+  bar.setAttribute("aria-hidden", "true");
+  document.body.appendChild(bar);
+  var heroPhoto = reduceMotion ? null : document.querySelector(".hero__bg--photo .photo");
+  var mTick = false;
+  function onMotion() {
+    if (mTick) return;
+    mTick = true;
+    requestAnimationFrame(function () {
+      var max = doc.scrollHeight - window.innerHeight;
+      bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, window.scrollY / max) : 0) + ")";
+      if (heroPhoto && window.scrollY < window.innerHeight * 1.3) heroPhoto.style.translate = "0 " + (window.scrollY * 0.28).toFixed(1) + "px";
+      mTick = false;
+    });
+  }
+  window.addEventListener("scroll", onMotion, { passive: true });
+  window.addEventListener("resize", onMotion);
+  onMotion();
+
+  // Count-up for plain numeric figures.
+  var counters = document.querySelectorAll(".statement__facts strong, [data-count]");
+  if (canAnimate && counters.length) {
+    var cio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        cio.unobserve(en.target);
+        var el = en.target, txt = el.textContent.trim();
+        if (!/^\d{1,4}$/.test(txt)) return;
+        var end = parseInt(txt, 10), t0 = null;
+        el.style.fontVariantNumeric = "tabular-nums";
+        function step(ts) {
+          if (!t0) t0 = ts;
+          var p = Math.min(1, (ts - t0) / 1100);
+          el.textContent = String(Math.round(end * (1 - Math.pow(1 - p, 3))));
+          if (p < 1) requestAnimationFrame(step);
+        }
+        el.textContent = "0";
+        requestAnimationFrame(step);
+      });
+    }, { threshold: 0.6 });
+    counters.forEach(function (el) { cio.observe(el); });
+  }
+
+  // 3D tilt + cursor spotlight on cards (mouse / trackpad only).
+  if (!reduceMotion && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    document.querySelectorAll(".svc-card__link, .audience__card, .explore__card > a, .deliverable, .related a, .contact-card").forEach(function (el) {
+      el.classList.add("is-tilt");
+      el.addEventListener("pointermove", function (e) {
+        var r = el.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        el.style.setProperty("--mx", (x * 100).toFixed(1) + "%");
+        el.style.setProperty("--my", (y * 100).toFixed(1) + "%");
+        el.style.setProperty("--rx", ((0.5 - y) * 5).toFixed(2) + "deg");
+        el.style.setProperty("--ry", ((x - 0.5) * 6).toFixed(2) + "deg");
+      });
+      el.addEventListener("pointerleave", function () { el.style.removeProperty("--rx"); el.style.removeProperty("--ry"); });
+    });
   }
 
   /* ------------------------------------------------------------ copy link */

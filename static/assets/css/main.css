@@ -1069,3 +1069,67 @@ fieldset.field { border: 0; margin: 0; padding: 0; }
 }
 .qc-services { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 599px) { .qc-services { grid-template-columns: 1fr; } }
+
+/* ==========================================================================
+   MOTION LAYER — progress bar, hero entrance, reveals, tilt, shine, ticker.
+   Everything here is disabled or neutralised under prefers-reduced-motion.
+   ========================================================================== */
+.scroll-progress { position: fixed; left: 0; top: 0; z-index: 120; width: 100%; height: 3px; background: linear-gradient(90deg, var(--gold), var(--gold-light)); transform: scaleX(0); transform-origin: left; pointer-events: none; }
+
+/* hero entrance */
+@keyframes riseIn { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(34px); } to { opacity: 1; transform: none; } }
+.js .hero > .container > *:not(.hero__home), .js .hero__copy > * { animation: riseIn .9s var(--ease) both; }
+.js .hero > .container > :nth-child(2), .js .hero__copy > :nth-child(2) { animation-delay: .12s; }
+.js .hero > .container > :nth-child(3), .js .hero__copy > :nth-child(3) { animation-delay: .24s; }
+.js .hero > .container > :nth-child(4), .js .hero__copy > :nth-child(4) { animation-delay: .36s; }
+.js .hero > .container > :nth-child(n+5) { animation-delay: .48s; }
+.js .hero-feature li { animation: slideIn .8s var(--ease) both; }
+.js .hero-feature li:nth-child(1) { animation-delay: .35s; }
+.js .hero-feature li:nth-child(2) { animation-delay: .45s; }
+.js .hero-feature li:nth-child(3) { animation-delay: .55s; }
+.js .hero-feature li:nth-child(4) { animation-delay: .65s; }
+.hero__bg--photo .photo { will-change: transform, translate; }
+
+/* section headings: eyebrow line draws in */
+.js .reveal--head .eyebrow::before { transform: scaleX(0); transform-origin: left; transition: transform .9s .25s var(--ease); }
+.js .reveal--head.is-visible .eyebrow::before { transform: none; }
+
+/* photos: curtain wipe instead of fade */
+.js .reveal--wipe, .js .reveal--wipe.is-visible { opacity: 1; transform: none; }
+.js .reveal--wipe { clip-path: inset(0 0 100% 0 round var(--radius-lg)); transition: clip-path 1.2s var(--ease); }
+.js .reveal--wipe.is-visible { clip-path: inset(0 0 0 0 round var(--radius-lg)); }
+.js .reveal--wipe .photo { transform: scale(1.12); transition: transform 1.6s var(--ease); }
+.js .reveal--wipe.is-visible .photo { transform: none; }
+.js .duo__item.reveal--wipe:last-child { transform: translateY(36px); transition-delay: .18s; }
+
+/* tilt + spotlight (classes added by main.js on mouse devices only) */
+.is-tilt { transform-style: preserve-3d; will-change: transform; }
+.is-tilt:hover {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-6px);
+  background-image: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(199, 166, 106, .16), transparent 45%);
+  box-shadow: var(--shadow);
+  transition: transform .18s ease-out, box-shadow .35s, border-color .35s;
+}
+
+/* button shine */
+.btn--gold, .btn--primary { background-image: linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, .38) 50%, transparent 62%); background-size: 260% 100%; background-repeat: no-repeat; background-position: 130% 0; transition: background-color .25s, background-position .9s var(--ease), color .25s, transform .25s var(--ease), box-shadow .25s; }
+.btn--gold:hover, .btn--primary:hover { background-image: linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, .38) 50%, transparent 62%); background-size: 260% 100%; background-repeat: no-repeat; background-position: -30% 0; transform: translateY(-2px); box-shadow: 0 14px 26px -14px rgba(16, 36, 58, .6); }
+.btn:active { transform: translateY(0) scale(.98); }
+
+/* expertise ticker (home) */
+.ticker { background: var(--navy-deep); color: #fff; border-top: 1px solid rgba(199, 166, 106, .25); border-bottom: 1px solid rgba(199, 166, 106, .25); overflow: hidden; padding: 18px 0; }
+.ticker__track { display: flex; width: max-content; animation: ticker 48s linear infinite; }
+.ticker:hover .ticker__track { animation-play-state: paused; }
+.ticker__list { display: flex; align-items: center; gap: 0; margin: 0; padding: 0; list-style: none; }
+.ticker__list li { display: inline-flex; align-items: center; white-space: nowrap; font-family: var(--serif); font-size: clamp(1rem, 1.6vw, 1.25rem); letter-spacing: .01em; color: rgba(255, 255, 255, .88); }
+.ticker__list li::after { content: ""; width: 7px; height: 7px; margin: 0 clamp(22px, 3vw, 40px); border-radius: 50%; background: var(--gold); transform: rotate(45deg); border-radius: 1px; }
+@keyframes ticker { to { transform: translateX(-50%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-progress { display: none; }
+  .ticker__track { animation: none; width: auto; flex-wrap: wrap; justify-content: center; }
+  .ticker__list[aria-hidden="true"] { display: none; }
+  .ticker__list { flex-wrap: wrap; justify-content: center; row-gap: 8px; }
+  .is-tilt:hover { transform: none; }
+}
