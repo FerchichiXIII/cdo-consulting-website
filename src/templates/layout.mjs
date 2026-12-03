@@ -49,12 +49,10 @@ const svcNameShort = { compta: L("Comptabilité & Fiscalité", "Accounting & Tax
 export { svcNameShort };
 
 // ---------------------------------------------------------------- logo
-// Brand logo: official CDO Consulting artwork (transparent WebP, made for dark backgrounds).
-// "full" adds the tagline « Partenaire de vos investissements » (used in the footer).
-export function logo(variant = "header") {
-  return variant === "full"
-    ? `<img class="logo-full" src="/assets/img/logo-cdo-full.webp" width="720" height="243" alt="CDO Consulting — Partenaire de vos investissements" loading="lazy">`
-    : `<img class="logo-svg" src="/assets/img/logo-cdo.webp" width="560" height="182" alt="CDO Consulting">`;
+// Brand logo: the complete official CDO Consulting artwork — monogram, "CDO", "CONSULTING"
+// and the tagline « Partenaire de vos investissements » (transparent WebP, for dark backgrounds).
+export function logo() {
+  return `<img class="logo-svg" src="/assets/img/logo-cdo-full.webp" width="720" height="243" alt="CDO Consulting — Partenaire de vos investissements">`;
 }
 
 // ---------------------------------------------------------------- social
@@ -146,7 +144,7 @@ function footer(lang) {
   return `<footer class="site-footer">
   <div class="container site-footer__grid">
     <div class="site-footer__brand">
-      <a href="${url("home", lang)}" class="brand">${logo("full")}</a>
+      <a href="${url("home", lang)}" class="brand">${logo()}</a>
       <p>${t(UI.footerAbout)}</p>
       <p class="site-footer__follow">${t(UI.follow)}</p>
       ${socialLinks(lang)}
