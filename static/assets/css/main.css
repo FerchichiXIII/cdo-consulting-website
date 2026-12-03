@@ -1067,3 +1067,5 @@ fieldset.field { border: 0; margin: 0; padding: 0; }
 @media (max-width: 599px) {
   .qc-grid, .qc-methods { grid-template-columns: 1fr; }
 }
+.qc-services { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 599px) { .qc-services { grid-template-columns: 1fr; } }

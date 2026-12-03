@@ -7,7 +7,7 @@
 //   RESEND_API_KEY, MAIL_FROM (required) · MAIL_TO, TURNSTILE_SECRET, ALLOWED_ORIGINS (optional)
 // The endpoint NEVER reports success unless Resend accepted the message.
 // ---------------------------------------------------------------------------
-import { validateContact, contactText, labelOf, SERVICES, CONTACT_FIELDS } from "../../shared/contact-schema.js";
+import { validateContact, contactText, servicesLabel, CONTACT_FIELDS } from "../../shared/contact-schema.js";
 
 const DEFAULT_TO = "dhiaouni@consulting-cdo.com";
 const MAX_BODY = 20_000;
@@ -25,9 +25,10 @@ const clean = s => String(s).replace(/[\r\n]+/g, " ").slice(0, 120);
 function sanitize(raw) {
   const d = {};
   for (const k of Object.keys(CONTACT_FIELDS)) {
-    if (k === "consentPrivacy") continue;
+    if (k === "consentPrivacy" || k === "services") continue;
     d[k] = typeof raw[k] === "string" ? raw[k].trim() : "";
   }
+  d.services = Array.isArray(raw.services) ? raw.services.filter(v => typeof v === "string").slice(0, 10) : [];
   d.consentPrivacy = raw.consentPrivacy === true;
   return d;
 }
@@ -45,13 +46,13 @@ async function verifyTurnstile(secret, token, ip) {
 
 export function renderContactEmail(d, meta) {
   const name = `${d.firstName} ${d.lastName}`;
-  const service = labelOf(SERVICES, d.service, "fr");
+  const service = servicesLabel(d.services, "fr");
   const row = (k, v) => `<tr><td style="padding:7px 12px 7px 0;color:#657487;font:13px Arial,sans-serif;vertical-align:top;width:34%">${esc(k)}</td><td style="padding:7px 0;color:#10243A;font:14px Arial,sans-serif;white-space:pre-wrap">${esc(v)}</td></tr>`;
   const html = `<!doctype html><html><body style="margin:0;background:#F5F6F7;padding:24px">
   <table role="presentation" style="max-width:640px;margin:auto;background:#fff;border-radius:10px;overflow:hidden;border-collapse:collapse;width:100%">
   <tr><td style="background:#10243A;padding:22px 28px;color:#fff;font:600 18px Georgia,serif">CDO Consulting — Nouveau message (page contact)</td></tr>
   <tr><td style="padding:16px 28px 28px"><table role="presentation" style="width:100%;border-collapse:collapse">
-  ${row("Prénom", d.firstName)}${row("Nom", d.lastName)}${row("Service souhaité", service)}${row("Réponse souhaitée", "Par email")}${row("Email", d.email)}${row("Description", d.description)}
+  ${row("Prénom", d.firstName)}${row("Nom", d.lastName)}${row("Service(s) souhaité(s)", service)}${row("Réponse souhaitée", "Par email")}${row("Email", d.email)}${row("Description", d.description)}
   </table>
   <p style="margin-top:24px;font:12px Arial,sans-serif;color:#657487">Envoyé depuis ${esc(meta.page || "la page contact")} · langue du site : ${esc(meta.siteLang)} · ${esc(meta.date)}.<br>
   Répondre directement à cet email répond au prospect.</p></td></tr></table></body></html>`;

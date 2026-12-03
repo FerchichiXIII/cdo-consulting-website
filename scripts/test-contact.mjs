@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { onRequestPost, onRequest } from "../functions/api/contact.js";
 import { validateContact, contactText } from "../shared/contact-schema.js";
 
-const base = { firstName: "Camille", lastName: "Martin", service: "paie", description: "Nous souhaitons externaliser la paie de 12 salariés.", contactMethod: "email", email: "camille@exemple.fr", consentPrivacy: true };
+const base = { firstName: "Camille", lastName: "Martin", services: ["paie", "finance"], description: "Nous souhaitons externaliser la paie de 12 salariés.", contactMethod: "email", email: "camille@exemple.fr", consentPrivacy: true };
 const env = { RESEND_API_KEY: "re_test", MAIL_FROM: "CDO <site@consulting-cdo.com>" };
 const req = (body, headers = {}) => new Request("https://consulting-cdo.com/api/contact", {
   method: "POST", headers: { "content-type": "application/json", origin: "https://consulting-cdo.com", ...headers }, body: JSON.stringify(body),
@@ -26,13 +26,13 @@ let r = await run(req(payload()));
 assert.equal(r.status, 200); assert.equal(r.body.ok, true); assert.equal(r.body.id, "email_456");
 const m = sent[0];
 assert.deepEqual(m.to, ["dhiaouni@consulting-cdo.com"]); assert.equal(m.reply_to, "camille@exemple.fr");
-for (const s of ["Camille", "Martin", "Paie & Social", "Par email", "externaliser la paie"]) assert.ok(m.text.includes(s), s);
-assert.ok(m.subject.includes("Camille Martin")); ok("valid email request → email with name, service, description, reply-to");
+for (const s of ["Camille", "Martin", "Paie & Social, Finance & Contrôle de gestion", "Par email", "externaliser la paie"]) assert.ok(m.text.includes(s), s);
+assert.ok(m.subject.includes("Camille Martin")); ok("valid email request (2 services) → email with name, service, description, reply-to");
 
 sent = []; await run(req(payload({ ...base, firstName: "<img src=x onerror=1>" })));
 assert.ok(!sent[0].html.includes("<img src=x")); ok("HTML is escaped");
 
-for (const [field, value, code] of [["firstName", "", "required"], ["lastName", "", "required"], ["service", "audit", "option"], ["description", "trop court", "minlength"], ["email", "", "required"], ["email", "pas-un-email", "email"], ["consentPrivacy", false, "consentPrivacy"]]) {
+for (const [field, value, code] of [["firstName", "", "required"], ["lastName", "", "required"], ["services", [], "services"], ["services", ["audit"], "option"], ["services", "paie", "services"], ["description", "trop court", "minlength"], ["email", "", "required"], ["email", "pas-un-email", "email"], ["consentPrivacy", false, "consentPrivacy"]]) {
   r = await run(req(payload({ ...base, [field]: value })));
   assert.equal(r.status, 422, field); assert.equal(r.body.errors[field], code, field);
 }

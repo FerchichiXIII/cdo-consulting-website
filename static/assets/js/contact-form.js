@@ -23,6 +23,7 @@ function init() {
     required: FR ? "Ce champ est obligatoire." : "This field is required.",
     email: FR ? "Indiquez une adresse email valide (ex. nom@entreprise.fr)." : "Enter a valid email address (e.g. name@company.com).",
     option: FR ? "Choisissez une option dans la liste." : "Choose an option from the list.",
+    services: FR ? "Cochez au moins un service." : "Tick at least one service.",
     minlength: FR ? "Merci de donner un peu plus de détails (20 caractères minimum)." : "Please give a little more detail (at least 20 characters).",
     maxlength: FR ? "Le texte est trop long." : "The text is too long.",
     consentPrivacy: FR ? "Votre accord est nécessaire pour que nous puissions traiter votre message." : "Your consent is required for us to process your message.",
@@ -69,7 +70,7 @@ function init() {
     const d = {
       firstName: String(f.get("firstName") || "").trim(),
       lastName: String(f.get("lastName") || "").trim(),
-      service: String(f.get("service") || ""),
+      services: f.getAll("services").map(String),
       description: String(f.get("description") || "").trim(),
       contactMethod: method(),
       email: String(f.get("email") || "").trim(),
@@ -92,7 +93,7 @@ function init() {
   function validate(focus) {
     const d = data();
     const errors = validateContact(d);
-    for (const n of ["firstName", "lastName", "service", "description", "contactMethod", "email", "consentPrivacy"]) showError(n, errors[n] || null);
+    for (const n of ["firstName", "lastName", "services", "description", "contactMethod", "email", "consentPrivacy"]) showError(n, errors[n] || null);
     const first = Object.keys(errors)[0];
     if (first && focus) {
       const el = form.querySelector(`[data-field="${first}"] input, [data-field="${first}"] select, [data-field="${first}"] textarea`);

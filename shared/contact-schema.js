@@ -11,7 +11,6 @@ export const SERVICES = [
   o("paie", "Paie & Social", "Payroll & HR Administration"),
   o("finance", "Finance & Contrôle de gestion", "Finance & Management Control"),
   o("consulting", "Consulting & Stratégie", "Consulting & Strategy"),
-  o("plusieurs", "Plusieurs services", "Several services"),
   o("autre", "Je ne sais pas encore / autre", "Not sure yet / other"),
 ];
 
@@ -23,7 +22,7 @@ export const METHODS = [
 export const CONTACT_FIELDS = {
   firstName: { type: "text", required: true, max: 80 },
   lastName: { type: "text", required: true, max: 80 },
-  service: { type: "select", required: true, options: SERVICES },
+  services: { type: "checkbox", required: true, options: SERVICES }, // one or more
   description: { type: "textarea", required: true, min: 20, max: 2000 },
   contactMethod: { type: "radio", required: true, options: METHODS },
   email: { type: "email", required: false, max: 160 }, // required only when contactMethod = email
@@ -37,9 +36,13 @@ export function validateContactField(name, value, data = {}) {
   const f = CONTACT_FIELDS[name];
   if (!f) return null;
   const required = f.required || (name === "email" && data.contactMethod === "email");
-  const empty = value == null || value === "" || value === false || (typeof value === "string" && !value.trim());
-  if (empty) return required ? (f.type === "consent" ? "consentPrivacy" : "required") : null;
+  const empty = value == null || value === "" || value === false || (typeof value === "string" && !value.trim()) || (Array.isArray(value) && !value.length);
+  if (empty) return required ? ({ consent: "consentPrivacy", checkbox: "services" }[f.type] || "required") : null;
   if (f.type === "consent") return value === true ? null : "consentPrivacy";
+  if (f.type === "checkbox") {
+    if (!Array.isArray(value) || !value.length) return "services";
+    return value.every(v => f.options.some(op => op.v === v)) && new Set(value).size === value.length ? null : "option";
+  }
   if (typeof value !== "string") return "required";
   const v = value.trim();
   if (f.options && !f.options.some(op => op.v === v)) return "option";
@@ -59,6 +62,7 @@ export function validateContact(data) {
 }
 
 export const labelOf = (list, v, lang = "fr") => (list.find(x => x.v === v) || {})[lang] || v;
+export const servicesLabel = (vals, lang = "fr") => (Array.isArray(vals) ? vals : [vals]).map(v => labelOf(SERVICES, v, lang)).join(", ");
 
 // Plain-text message (used for the email body and the WhatsApp prefill)
 export function contactText(d, lang = "fr") {
@@ -68,7 +72,7 @@ export function contactText(d, lang = "fr") {
     "",
     `${fr ? "Prénom" : "First name"} : ${d.firstName}`,
     `${fr ? "Nom" : "Last name"} : ${d.lastName}`,
-    `${fr ? "Service souhaité" : "Service needed"} : ${labelOf(SERVICES, d.service, lang)}`,
+    `${fr ? "Service(s) souhaité(s)" : "Service(s) needed"} : ${servicesLabel(d.services, lang)}`,
     `${fr ? "Réponse souhaitée" : "Preferred reply"} : ${labelOf(METHODS, d.contactMethod, lang)}`,
   ];
   if (d.email) lines.push(`Email : ${d.email}`);
