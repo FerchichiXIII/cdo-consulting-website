@@ -9,7 +9,8 @@
 import * as inquiry from "../functions/api/inquiry.js";
 import * as contact from "../functions/api/contact.js";
 import { handleAdmin, isAdminPath } from "./admin.js";
-import { purgeOld } from "../shared/leads-store.js";
+import { purgeOld, ensureSchema } from "../shared/leads-store.js";
+import { alertWebhook } from "../shared/deliver.js";
 
 const API = { "/api/inquiry": inquiry, "/api/contact": contact };
 
@@ -37,6 +38,12 @@ export default {
         return new Response(JSON.stringify({ ok: false, code: "server_error" }), { status: 500, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" } });
       }
     }
+    // Health check for an uptime monitor: 200 when the Worker (and database, if bound) respond.
+    if (url.pathname === "/api/health") {
+      let ok = true;
+      if (env.DB) { try { await env.DB.prepare("SELECT 1").first(); } catch { ok = false; } }
+      return withHeaders(new Response(JSON.stringify({ ok }), { status: ok ? 200 : 503, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } }));
+    }
     const mod = API[url.pathname];
     if (mod) {
       try {
@@ -58,5 +65,10 @@ export default {
     if (!env.DB) return;
     const removed = await purgeOld(env.DB, env.RETENTION_DAYS);
     console.log("leads_purged", removed);
+    // Daily reminder if new requests could not be emailed in the last 24 hours.
+    await ensureSchema(env.DB);
+    const since = new Date(Date.now() - 86400_000).toISOString();
+    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE email_status = 'failed' AND status = 'new' AND created_at >= ?").bind(since).first();
+    if (row && row.n) await alertWebhook(env, `CDO Consulting — ${row.n} demande(s) reçue(s) ces dernières 24 h n’ont pas pu être envoyée(s) par email. Consultez le tableau de bord /admin/.`);
   },
 };

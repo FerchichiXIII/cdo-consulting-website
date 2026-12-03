@@ -41,12 +41,24 @@ const SCHEMA = [
   )`,
   `CREATE INDEX IF NOT EXISTS leads_created ON leads (created_at)`,
   `CREATE INDEX IF NOT EXISTS leads_status ON leads (status)`,
+  `CREATE TABLE IF NOT EXISTS counters (name TEXT PRIMARY KEY, n INTEGER NOT NULL)`,
 ];
+// Columns added after the first release: added once, when missing (checked with PRAGMA table_info).
+const UPGRADES = [{ column: "ref", sql: `ALTER TABLE leads ADD COLUMN ref TEXT NOT NULL DEFAULT ''` }];
 
 const ready = new WeakMap();
 export function ensureSchema(db) {
   if (!ready.has(db)) {
-    const p = db.batch(SCHEMA.map(s => db.prepare(s))).catch(err => { ready.delete(db); throw err; });
+    const p = db.batch(SCHEMA.map(s => db.prepare(s)))
+      .then(async () => {
+        const cols = ((await db.prepare("PRAGMA table_info(leads)").all()).results || []).map(c => c.name);
+        for (const u of UPGRADES) {
+          if (cols.includes(u.column)) continue;
+          try { await db.prepare(u.sql).run(); }
+          catch (err) { if (!/duplicate column/i.test(String(err && err.message))) throw err; } // added concurrently
+        }
+      })
+      .catch(err => { ready.delete(db); throw err; });
     ready.set(db, p);
   }
   return ready.get(db);
@@ -55,21 +67,33 @@ export function ensureSchema(db) {
 const now = () => new Date().toISOString();
 const cut = (s, n) => String(s ?? "").slice(0, n);
 
+// Human-friendly reference, numbered per year: CDO-2026-0001, CDO-2026-0002…
+async function nextRef(db, year) {
+  const row = await db.prepare("INSERT INTO counters (name, n) VALUES (?, 1) ON CONFLICT(name) DO UPDATE SET n = n + 1 RETURNING n").bind(`lead-${year}`).first();
+  return `CDO-${year}-${String(row.n).padStart(4, "0")}`;
+}
+
 // lead: { form, name, company, email, phone, services, contactMethod, siteLang, page, summary, data, emailStatus }
+// Returns { id, ref }.
 export async function saveLead(db, lead) {
   await ensureSchema(db);
   const id = crypto.randomUUID();
   const t = now();
-  await db.prepare(`INSERT INTO leads (id, created_at, updated_at, form, status, name, company, email, phone, services, contact_method, site_lang, page, summary, data, email_status)
-    VALUES (?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .bind(id, t, t, lead.form, cut(lead.name, 200), cut(lead.company, 200), cut(lead.email, 200), cut(lead.phone, 60),
+  const ref = await nextRef(db, t.slice(0, 4));
+  await db.prepare(`INSERT INTO leads (id, ref, created_at, updated_at, form, status, name, company, email, phone, services, contact_method, site_lang, page, summary, data, email_status)
+    VALUES (?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(id, ref, t, t, lead.form, cut(lead.name, 200), cut(lead.company, 200), cut(lead.email, 200), cut(lead.phone, 60),
       cut(lead.services, 400), cut(lead.contactMethod, 40), lead.siteLang === "en" ? "en" : "fr", cut(lead.page, 200),
       cut(lead.summary, 20000), JSON.stringify(lead.data || {}).slice(0, 60000), cut(lead.emailStatus || "not_sent", 20))
     .run();
-  return id;
+  return { id, ref };
 }
 
-const LIST_COLS = "id, created_at, updated_at, form, status, name, company, email, phone, services, contact_method, site_lang, email_status";
+export async function setEmailStatus(db, id, status) {
+  await db.prepare("UPDATE leads SET email_status = ? WHERE id = ?").bind(cut(status, 20), String(id)).run();
+}
+
+const LIST_COLS = "id, ref, created_at, updated_at, form, status, name, company, email, phone, services, contact_method, site_lang, email_status";
 
 export async function listLeads(db, { status = "", form = "", q = "", limit = 100, offset = 0 } = {}) {
   await ensureSchema(db);
@@ -78,9 +102,9 @@ export async function listLeads(db, { status = "", form = "", q = "", limit = 10
   if (FORMS.some(f => f.v === form)) { where.push("form = ?"); args.push(form); }
   const term = String(q || "").trim().slice(0, 100);
   if (term) {
-    where.push("(name LIKE ? ESCAPE '\\' OR company LIKE ? ESCAPE '\\' OR email LIKE ? ESCAPE '\\' OR phone LIKE ? ESCAPE '\\' OR summary LIKE ? ESCAPE '\\')");
+    where.push("(ref LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\' OR company LIKE ? ESCAPE '\\' OR email LIKE ? ESCAPE '\\' OR phone LIKE ? ESCAPE '\\' OR summary LIKE ? ESCAPE '\\')");
     const like = `%${term.replace(/[\\%_]/g, c => "\\" + c)}%`;
-    args.push(like, like, like, like, like);
+    args.push(like, like, like, like, like, like);
   }
   const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
   const lim = Math.min(Math.max(Number(limit) || 100, 1), 500);
@@ -88,7 +112,8 @@ export async function listLeads(db, { status = "", form = "", q = "", limit = 10
   const rows = await db.prepare(`SELECT ${LIST_COLS} FROM leads ${w} ORDER BY created_at DESC LIMIT ? OFFSET ?`).bind(...args, lim + 1, off).all();
   const items = rows.results || [];
   const counts = await db.prepare("SELECT status, COUNT(*) AS n FROM leads GROUP BY status").all();
-  return { items: items.slice(0, lim), more: items.length > lim, counts: Object.fromEntries((counts.results || []).map(r => [r.status, r.n])) };
+  const failed = await db.prepare("SELECT COUNT(*) AS n FROM leads WHERE email_status = 'failed' AND status = 'new'").first();
+  return { items: items.slice(0, lim), more: items.length > lim, counts: Object.fromEntries((counts.results || []).map(r => [r.status, r.n])), emailFailedNew: (failed && failed.n) || 0 };
 }
 
 export async function getLead(db, id) {
@@ -136,7 +161,7 @@ export async function allLeads(db) {
 // CSV for spreadsheets (UTF-8 with BOM, ";" separator for French Excel).
 // Cells starting with = + - @ are prefixed with ' so a spreadsheet never runs them as formulas.
 export function toCsv(rows) {
-  const cols = ["created_at", "form", "status", "name", "company", "email", "phone", "services", "contact_method", "site_lang", "email_status", "note", "summary"];
+  const cols = ["ref", "created_at", "form", "status", "name", "company", "email", "phone", "services", "contact_method", "site_lang", "email_status", "note", "summary"];
   const cell = v => {
     let s = String(v ?? "");
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;

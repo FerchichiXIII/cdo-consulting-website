@@ -158,7 +158,7 @@ function progressHTML() {
   const pct = Math.round((state.step / (total - 1)) * 100);
   return `<div class="fprogress">
     <div class="fprogress__top"><span class="fprogress__count">${TXT.step(n, total)}</span><span class="fprogress__pct">${TXT.done(pct)}</span></div>
-    <div class="fprogress__bar" role="progressbar" aria-label="${FR ? "Progression du formulaire" : "Form progress"}" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="${n}" aria-valuetext="${TXT.step(n, total)}"><span style="--p:${Math.max(4, pct)}%"></span></div>
+    <div class="fprogress__bar" role="progressbar" aria-label="${FR ? "Progression du formulaire" : "Form progress"}" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="${n}" aria-valuetext="${TXT.step(n, total)}"><span data-p="${Math.max(4, pct)}"></span></div>
     <ol class="fprogress__steps">${STEPS.map((s, i) => `<li class="${i < state.step ? "is-done" : ""} ${i === state.step ? "is-current" : ""}"${i === state.step ? ' aria-current="step"' : ""}>${esc(s.title[LANG])}</li>`).join("")}</ol>
   </div>`;
 }
@@ -192,6 +192,8 @@ function render(focusTitle) {
     <span class="fnav__saved">${ic("checkCircle")} ${TXT.saved}</span>
     ${last ? "" : `<button type="button" class="btn btn--primary" data-next>${TXT.next} ${ic("arrowRight")}</button>`}
   </div>`;
+  // Progress width set through the CSSOM (allowed by the CSP, unlike style="" attributes).
+  root.querySelectorAll("[data-p]").forEach(el => el.style.setProperty("--p", el.dataset.p + "%"));
   bindStep();
   if (s.id === "review") setupReview();
   if (focusTitle) {
@@ -431,7 +433,7 @@ async function send() {
   if (res && res.ok && out.ok === true && out.id) {
     track("form_submit_success", { departments: data.departments.join(",") });
     try { sessionStorage.removeItem(STORE); } catch { /* ignore */ }
-    showDone(data);
+    showDone(data, typeof out.ref === "string" ? out.ref : "");
     return;
   }
 
@@ -468,7 +470,7 @@ async function send() {
   status("error", `<p>${msg}</p><p>${alt}</p>`);
 }
 
-function showDone(data) {
+function showDone(data, ref) {
   const deps = DEPARTMENTS.filter(d => data.departments.includes(d.v)).map(d => d[LANG]).join(", ");
   const home = CFG.routes ? CFG.routes.home[LANG] : "/";
   const svc = CFG.routes ? CFG.routes.services[LANG] : "/services/";
@@ -476,6 +478,7 @@ function showDone(data) {
     <div class="done__icon">${ic("checkCircle")}</div>
     <h2>${FR ? "Votre demande a bien été envoyée" : "Your request has been sent"}</h2>
     <p>${FR ? `Merci ${esc(data.fullName)}. Votre demande (${esc(deps)}) a été transmise à Dhia Ouni, qui l’étudie personnellement et vous recontacte rapidement, par le moyen que vous avez choisi.` : `Thank you ${esc(data.fullName)}. Your request (${esc(deps)}) has been sent to Dhia Ouni, who will review it personally and contact you shortly using your chosen method.`}</p>
+    ${ref ? `<p class="done__ref">${FR ? "Votre référence" : "Your reference"} : <strong>${esc(ref)}</strong>${FR ? " — indiquez-la si vous nous recontactez." : " — please quote it if you contact us again."}</p>` : ""}
     <p>${FR ? "Aucun email de confirmation automatique n’est envoyé : en cas d’urgence, écrivez-nous sur WhatsApp." : "No automatic confirmation email is sent: if urgent, message us on WhatsApp."}</p>
     <div class="btn-row"><a class="btn btn--primary" href="${home}">${FR ? "Retour à l’accueil" : "Back to home"}</a><a class="btn btn--outline" href="${svc}">${FR ? "Découvrir nos services" : "Explore our services"}</a></div>
   </div>`;

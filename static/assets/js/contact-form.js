@@ -151,13 +151,14 @@ function init() {
     btn.innerHTML = label;
 
     if (res && res.ok && out.ok && out.id) {
+      const ref = typeof out.ref === "string" ? out.ref : "";
       track("lead_submit", { source: "contact_form" });
       form.reset();
       syncMethod();
       delete form.dataset.tried;
       status("ok", FR
-        ? `<p><strong>Votre message a bien été envoyé.</strong> Nous vous répondrons à l’adresse ${esc(d.email)}.</p>`
-        : `<p><strong>Your message has been sent.</strong> We will reply to ${esc(d.email)}.</p>`);
+        ? `<p><strong>Votre message a bien été envoyé.</strong> Nous vous répondrons à l’adresse ${esc(d.email)}.</p>${ref ? `<p>Votre référence : <strong>${esc(ref)}</strong> — indiquez-la si vous nous recontactez.</p>` : ""}`
+        : `<p><strong>Your message has been sent.</strong> We will reply to ${esc(d.email)}.</p>${ref ? `<p>Your reference: <strong>${esc(ref)}</strong> — please quote it if you contact us again.</p>` : ""}`);
       return;
     }
     if (window.turnstile && CFG.turnstileSiteKey) { try { window.turnstile.reset(); turnstileToken = ""; } catch { /* ignore */ } }

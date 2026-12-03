@@ -50,10 +50,10 @@ export function renderContactEmail(d, meta) {
   <tr><td style="padding:16px 28px 28px"><table role="presentation" style="width:100%;border-collapse:collapse">
   ${row("Prénom", d.firstName)}${row("Nom", d.lastName)}${row("Service(s) souhaité(s)", service)}${row("Réponse souhaitée", "Par email")}${row("Email", d.email)}${row("Description", d.description)}
   </table>
-  <p style="margin-top:24px;font:12px Arial,sans-serif;color:#657487">Envoyé depuis ${esc(meta.page || "la page contact")} · langue du site : ${esc(meta.siteLang)} · ${esc(meta.date)}.<br>
+  <p style="margin-top:24px;font:12px Arial,sans-serif;color:#657487">${meta.ref ? `Référence ${esc(meta.ref)} · ` : ""}Envoyé depuis ${esc(meta.page || "la page contact")} · langue du site : ${esc(meta.siteLang)} · ${esc(meta.date)}.<br>
   Répondre directement à cet email répond au prospect.</p></td></tr></table></body></html>`;
   const text = `Nouveau message — page contact CDO Consulting\n\n${contactText(d, "fr")}\n\nEnvoyé le ${meta.date} — langue du site : ${meta.siteLang}`;
-  return { html, text, subject: `Contact — ${clean(name)} (${clean(service)})` };
+  return { html, text, subject: `${meta.ref ? `[${meta.ref}] ` : ""}Contact — ${clean(name)} (${clean(service)})` };
 }
 
 export async function onRequestPost({ request, env }) {
@@ -93,7 +93,7 @@ export async function onRequestPost({ request, env }) {
     date: new Date().toLocaleString("fr-FR", { timeZone: "Europe/Paris" }) + " (heure de Paris)",
   };
   return deliver(env, {
-    mail: renderContactEmail(d, meta),
+    mail: ref => renderContactEmail(d, { ...meta, ref }),
     replyTo: d.email,
     lead: {
       form: "contact", name: `${d.firstName} ${d.lastName}`, email: d.email, services: servicesLabel(d.services, "fr"),

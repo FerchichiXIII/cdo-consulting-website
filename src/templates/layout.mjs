@@ -52,10 +52,13 @@ export { svcNameShort };
 // Brand logo: the complete official CDO Consulting artwork — monogram, "CDO", "CONSULTING"
 // and the tagline in the page language (transparent WebP, for dark backgrounds).
 //   fr: « Partenaire de vos investissements »  ·  en: "Partner in your investments"
-export function logo(lang = "fr") {
+// Header logo is shown about 142–166 px wide, footer about 240 px: a 360 px file covers
+// the header on 1x and 2x screens; the full-size file is used only when really needed.
+export function logo(lang = "fr", place = "header") {
+  const sizes = place === "footer" ? "240px" : "(max-width: 599px) 142px, 166px";
   return lang === "en"
-    ? `<img class="logo-svg" src="/assets/img/logo-cdo-full-en.webp" width="594" height="244" alt="CDO Consulting — Partner in your investments">`
-    : `<img class="logo-svg" src="/assets/img/logo-cdo-full.webp" width="720" height="243" alt="CDO Consulting — Partenaire de vos investissements">`;
+    ? `<img class="logo-svg" src="/assets/img/logo-cdo-full-en.webp" srcset="/assets/img/logo-cdo-full-en-360.webp 360w, /assets/img/logo-cdo-full-en.webp 594w" sizes="${sizes}" width="594" height="244" alt="CDO Consulting — Partner in your investments">`
+    : `<img class="logo-svg" src="/assets/img/logo-cdo-full.webp" srcset="/assets/img/logo-cdo-full-360.webp 360w, /assets/img/logo-cdo-full.webp 720w" sizes="${sizes}" width="720" height="243" alt="CDO Consulting — Partenaire de vos investissements">`;
 }
 
 // ---------------------------------------------------------------- social
@@ -147,7 +150,7 @@ function footer(lang) {
   return `<footer class="site-footer">
   <div class="container site-footer__grid">
     <div class="site-footer__brand">
-      <a href="${url("home", lang)}" class="brand">${logo(lang)}</a>
+      <a href="${url("home", lang)}" class="brand">${logo(lang, "footer")}</a>
       <p>${t(UI.footerAbout)}</p>
       <p class="site-footer__follow">${t(UI.follow)}</p>
       ${socialLinks(lang)}
@@ -284,7 +287,8 @@ ${alt.fr ? `<link rel="alternate" hreflang="fr" href="${abs(alt.fr)}">
 <script src="/assets/js/boot.js?v=${p.v}"></script>
 <link rel="stylesheet" href="/assets/css/main.css?v=${p.v}">
 <script src="/assets/js/site-config.js?v=${p.v}" defer></script>
-<script src="/assets/js/main.js?v=${p.v}" defer></script>
+<script src="/assets/js/main.js?v=${p.v}" defer></script>${config.cfAnalyticsToken ? `
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${esc(JSON.stringify({ token: config.cfAnalyticsToken }))}'></script>` : ""}
 ${p.formPage ? `<script type="module" src="/assets/js/form.js?v=${p.v}"></script>` : ""}
 ${p.contactForm ? `<script type="module" src="/assets/js/contact-form.js?v=${p.v}"></script>` : ""}
 ${ld}

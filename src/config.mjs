@@ -40,6 +40,13 @@ export const config = {
     tiktokPixelId: "",
   },
 
+  // Optional Cloudflare Web Analytics (cookieless audience measurement: no cookie, no
+  // local storage, no visitor identifier). Public token from Cloudflare → Analytics &
+  // Logs → Web Analytics → Add a site → "Manage site" (JS snippet token). When set, the
+  // build adds the beacon script, allows it in the CSP and declares it in the cookie
+  // and privacy policies. Leave "" to keep the site free of any measurement tool.
+  cfAnalyticsToken: "",
+
   // Optional Cloudflare Turnstile anti-spam widget (public site key).
   // If set, TURNSTILE_SECRET must also be set in Cloudflare environment variables.
   turnstileSiteKey: "",

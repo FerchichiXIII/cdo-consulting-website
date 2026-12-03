@@ -67,12 +67,12 @@ export function renderEmail(d, meta) {
   <a href="mailto:${esc(d.email)}">${esc(d.email)}</a> · ${esc(d.phone)}<br><span style="color:#657487">Départements : ${esc(deps)}</span></td></tr>
   ${rowsHtml}
   </table>
-  <p style="margin-top:24px;font:12px Arial,sans-serif;color:#657487">Envoyé depuis ${esc(meta.page || "le formulaire du site")} · langue du site : ${esc(meta.siteLang)} · ${esc(meta.date)}.<br>
+  <p style="margin-top:24px;font:12px Arial,sans-serif;color:#657487">${meta.ref ? `Référence ${esc(meta.ref)} · ` : ""}Envoyé depuis ${esc(meta.page || "le formulaire du site")} · langue du site : ${esc(meta.siteLang)} · ${esc(meta.date)}.<br>
   Répondre directement à cet email répond au prospect.</p></td></tr></table></body></html>`;
   const text = `Nouvelle demande d'accompagnement — CDO Consulting\n\n` +
     sections.map(sec => `== ${sec.title} ==\n` + sec.rows.map(r => `${r.label} : ${r.value}`).join("\n")).join("\n\n") +
     `\n\nEnvoyé le ${meta.date} — langue du site : ${meta.siteLang}`;
-  const subject = `Demande d’accompagnement — ${clean(d.company)} (${clean(deps)})`;
+  const subject = `${meta.ref ? `[${meta.ref}] ` : ""}Demande d’accompagnement — ${clean(d.company)} (${clean(deps)})`;
   return { html, text, subject };
 }
 
@@ -112,9 +112,8 @@ export async function onRequestPost({ request, env }) {
     siteLang: body.siteLang === "en" ? "en" : "fr",
     date: new Date().toLocaleString("fr-FR", { timeZone: "Europe/Paris" }) + " (heure de Paris)",
   };
-  const mail = renderEmail(d, meta);
   return deliver(env, {
-    mail,
+    mail: ref => renderEmail(d, { ...meta, ref }),
     replyTo: d.email,
     lead: {
       form: "inquiry", name: d.fullName, company: d.company, email: d.email, phone: d.phone,

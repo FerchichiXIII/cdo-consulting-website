@@ -80,6 +80,7 @@ Dès qu'un pixel est renseigné, le bandeau cookies apparaît automatiquement (T
 | `ACCESS_AUD` | pour /admin | « Application Audience (AUD) Tag » de l'application Access |
 | `ADMIN_EMAILS` | non | Liste d'emails autorisés en plus de la règle Access, ex. `dhiaouni@consulting-cdo.com` |
 | `RETENTION_DAYS` | non | Durée de conservation des demandes en base. Par défaut `1095` (3 ans) |
+| `ALERT_WEBHOOK_URL` | non | Alerte quand une demande n'a pas pu être envoyée par email (Slack, Discord, Google Chat, `https://ntfy.sh/<sujet>`…). Le message contient la référence, jamais de données personnelles. Rappel quotidien s'il reste des échecs |
 
 \* Il faut au moins l'un des deux : l'email (`RESEND_API_KEY` + `MAIL_FROM`) **ou** la base de données `DB` (créée automatiquement, voir section 5).
 
@@ -115,6 +116,15 @@ L'accès est protégé par **Cloudflare Access** (gratuit jusqu'à 50 utilisateu
 4. Copier l'**Application Audience (AUD) Tag** → variable `ACCESS_AUD` ; le domaine d'équipe (`https://<équipe>.cloudflareaccess.com`) → `ACCESS_TEAM_DOMAIN`. Facultatif : `ADMIN_EMAILS`.
 5. Ouvrir `https://…/admin/` : Cloudflare demande votre email, envoie un code, puis affiche le tableau de bord.
 
+Chaque demande enregistrée reçoit une **référence** annuelle (`CDO-2026-0001`, `CDO-2026-0002`…) : elle est affichée au visiteur après l'envoi, figure dans l'objet de l'email, et se recherche dans le tableau de bord. Les demandes dont l'email a échoué y sont signalées.
+
+### Surveillance
+- `GET /api/health` répond `{"ok":true}` (200) quand le Worker et la base répondent, `503` sinon. Pour être prévenu d'une panne, créer une sonde gratuite (par ex. UptimeRobot, toutes les 5 min) sur `https://<domaine>/api/health`.
+- Erreurs serveur visibles dans Cloudflare → Worker → *Observability* (`lead_email_failed`, `lead_store_error`).
+
+### Mesure d'audience (facultative, sans cookie)
+Cloudflare → *Analytics & Logs → Web Analytics → Add a site*, copier le jeton du script JS dans `src/config.mjs` (`cfAnalyticsToken`). Le build ajoute alors le script, l'autorise dans la CSP et le déclare dans les politiques cookies et confidentialité. Vide = aucun outil de mesure.
+
 En local (`npm run dev`), le tableau de bord est ouvert sans authentification sur `http://localhost:8788/admin/`, avec une base SQLite locale (`.wrangler/dev-leads.sqlite`).
 
 ### Mise en place de Resend (envoi des emails)
@@ -136,6 +146,9 @@ En local (`npm run dev`), le tableau de bord est ouvert sans authentification su
 Limites des offres gratuites : quotas journaliers (emails, requêtes), pas de support prioritaire. Au-delà, les offres payantes démarrent autour de quelques dollars par mois.
 
 ## 7. Sécurité, vie privée, accessibilité
+
+- Aucun style en ligne : le build transforme chaque attribut `style="…"` en classe générée (ajoutée à `main.css`), ce qui permet une CSP `style-src 'self'` sans `'unsafe-inline'`. Le build échoue s'il en reste un.
+- Contrastes vérifiés (AA) sur les 26 pages ; anneau de focus bicolore visible sur fond clair et foncé ; cibles tactiles ≥ 24 px.
 
 - En-têtes de sécurité dans `static/_headers` (CSP, HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy).
 - Aucun secret côté navigateur ; `npm test` vérifie l'absence de clé dans la configuration publique.

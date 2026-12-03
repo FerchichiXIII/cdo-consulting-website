@@ -86,7 +86,7 @@ function serviceCards(lang, cls = "") {
   return `<ul class="svc-cards ${cls}">${services.map((s, n) => `<li class="svc-card reveal" style="--i:${n}">
     <a href="${url("svc-" + s.id, lang)}" class="svc-card__link${cls.includes("compact") ? "" : " svc-card__link--media"}">
       ${cls.includes("compact") ? "" : `<span class="svc-card__media">${photo(s.id, lang, { sizes: "(max-width: 699px) 100vw, (max-width: 1199px) 50vw, 25vw", decorative: true })}</span>`}
-      <span class="svc-card__num">0${n + 1}</span>
+      <span class="svc-card__num" aria-hidden="true">0${n + 1}</span>
       <span class="svc-card__icon">${icon(s.icon)}</span>
       <h3>${t(s.name)}</h3>
       <p>${t(s.short)}</p>
@@ -881,10 +881,10 @@ function quickContactForm(lang) {
       </ul>
       <a class="link-arrow" href="${url("request", lang)}">${fr ? "Préférer le formulaire guidé" : "Use the guided form instead"} ${icon("arrowRight")}</a>
     </div>
-    <div class="qc-card reveal">
+    <div class="qcf-card reveal">
       <noscript><p class="qc-noscript">${fr ? `Ce formulaire nécessite JavaScript. Vous pouvez nous écrire directement à <a href="mailto:${config.contact.email}">${config.contact.email}</a> ou sur <a href="${waLink()}">WhatsApp</a>.` : `This form requires JavaScript. You can write to us directly at <a href="mailto:${config.contact.email}">${config.contact.email}</a> or on <a href="${waLink()}">WhatsApp</a>.`}</p></noscript>
       <form class="qc-form" id="quick-contact" data-endpoint="/api/contact" novalidate hidden>
-        <div class="qc-grid">
+        <div class="qcf-grid">
           <div class="field" data-field="firstName"><label for="qc-firstName">${fr ? "Prénom" : "First name"}</label><input id="qc-firstName" name="firstName" type="text" autocomplete="given-name" maxlength="80" required aria-describedby="qc-firstName-err">${err("firstName")}</div>
           <div class="field" data-field="lastName"><label for="qc-lastName">${fr ? "Nom" : "Last name"}</label><input id="qc-lastName" name="lastName" type="text" autocomplete="family-name" maxlength="80" required aria-describedby="qc-lastName-err">${err("lastName")}</div>
           <fieldset class="field field--full" data-field="services"><legend>${fr ? "Service(s) souhaité(s)" : "Service(s) needed"}</legend><p class="field__help" id="qc-services-help">${fr ? "Vous pouvez en cocher un ou plusieurs." : "You can tick one or more."}</p><div class="choices qc-services" aria-describedby="qc-services-help qc-services-err">${svcChoices}</div>${err("services")}</fieldset>
@@ -1099,7 +1099,7 @@ export function privacyPage(lang, v) {
       <li>Nous utilisons votre adresse email uniquement pour échanger avec vous au sujet de votre demande et de la relation qui peut en découler.</li></ul>`],
     ["Prestataires techniques", `<p>Le site s’appuie sur un nombre limité de prestataires, qui traitent les données uniquement pour les besoins de leur service :</p>
       ${tbl(["Prestataire", "Rôle", "Données concernées"], [
-        ["Cloudflare, Inc.", "Hébergement du site, exécution de la fonction qui traite le formulaire, stockage des demandes dans la base de données du site (service Cloudflare D1), authentification de l’espace d’administration, sécurité de l’infrastructure", "Données de connexion ; contenu de votre demande"],
+        ["Cloudflare, Inc.", "Hébergement du site, exécution de la fonction qui traite le formulaire, stockage des demandes dans la base de données du site (service Cloudflare D1), authentification de l’espace d’administration, " + (config.cfAnalyticsToken ? "mesure d’audience sans cookie (Cloudflare Web Analytics), " : "") + "sécurité de l’infrastructure", "Données de connexion ; contenu de votre demande"],
         ["Resend", "Acheminement de l’email contenant votre demande", "Contenu de votre demande, adresses email"],
         ["Fournisseur de messagerie de CDO Consulting", "Réception et stockage des emails de CDO Consulting", "Emails reçus et échangés"],
         ["WhatsApp (Meta)", "Messagerie, uniquement si vous choisissez ce canal (section 12)", "Vos messages, votre numéro et le nom de votre compte"],
@@ -1222,7 +1222,7 @@ export function privacyPage(lang, v) {
       <li>We only use your email address to correspond with you about your request and any business relationship that follows.</li></ul>`],
     ["Third-party service providers", `<p>The website relies on a small number of providers, which process data only to deliver their service:</p>
       ${tbl(["Provider", "Role", "Data concerned"], [
-        ["Cloudflare, Inc.", "Website hosting, running the function that processes the form, storing requests in the website’s database (Cloudflare D1 service), authentication for the administration area, infrastructure security", "Connection data; content of your request"],
+        ["Cloudflare, Inc.", "Website hosting, running the function that processes the form, storing requests in the website’s database (Cloudflare D1 service), authentication for the administration area, " + (config.cfAnalyticsToken ? "cookieless audience measurement (Cloudflare Web Analytics), " : "") + "infrastructure security", "Connection data; content of your request"],
         ["Resend", "Delivery of the email containing your request", "Content of your request, email addresses"],
         ["CDO Consulting’s email provider", "Receiving and storing CDO Consulting’s emails", "Emails received and exchanged"],
         ["WhatsApp (Meta)", "Messaging, only if you choose this channel (section 12)", "Your messages, your number and your account name"],
@@ -1298,6 +1298,7 @@ export function cookiesPage(lang, v) {
   const fr = lang === "fr";
   const meta = !!config.tracking.metaPixelId, tiktok = !!config.tracking.tiktokPixelId, pixels = meta || tiktok;
   const ts = !!config.turnstileSiteKey;
+  const cfa = !!config.cfAnalyticsToken;
   const row = (a, b, c, d) => `<tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td><td>${d}</td></tr>`;
   // Only list what is actually active (driven by src/config.mjs).
   const rows = fr ? [
@@ -1319,11 +1320,13 @@ export function cookiesPage(lang, v) {
   const after = fr
     ? (pixels
       ? `<p>Aucun traceur publicitaire n’est déposé tant que vous ne l’avez pas accepté : un bandeau vous permet de tout accepter, tout refuser ou personnaliser votre choix.</p>`
-      : `<p>Le site utilise uniquement les deux éléments ci-dessus, strictement nécessaires et stockés dans votre navigateur : il ne dépose lui-même aucun cookie et n’utilise aucun outil de mesure d’audience ni de publicité. C’est pourquoi aucun bandeau de consentement ne s’affiche. Si de tels outils étaient ajoutés, ils ne seraient activés qu’après votre accord, recueilli par un bandeau, et cette page serait mise à jour.</p>`)
+      : `<p>Le site utilise uniquement les deux éléments ci-dessus, strictement nécessaires et stockés dans votre navigateur : il ne dépose lui-même aucun cookie et n’utilise aucun outil ${cfa ? "" : "de mesure d’audience ni "}de publicité. C’est pourquoi aucun bandeau de consentement ne s’affiche. Si de tels outils étaient ajoutés, ils ne seraient activés qu’après votre accord, recueilli par un bandeau, et cette page serait mise à jour.</p>`)
+      + (cfa ? `<p><strong>Mesure d’audience :</strong> le site utilise Cloudflare Web Analytics pour compter les pages vues et mesurer la vitesse du site. Cet outil ne dépose aucun cookie, n’utilise pas le stockage de votre navigateur et ne crée aucun identifiant permettant de vous suivre d’un site à l’autre ; les statistiques sont agrégées. Il ne nécessite donc pas votre consentement.</p>` : "")
       + `<p>Notre hébergeur, Cloudflare, peut déposer ponctuellement un cookie technique de sécurité (par exemple <code>__cf_bm</code>, durée 30 minutes) lorsqu’il doit distinguer un visiteur d’un robot. Ce cookie est strictement nécessaire à la protection du site et ne sert ni à la mesure d’audience ni à la publicité.</p>`
     : (pixels
       ? `<p>No advertising tracker is set until you have accepted it: a banner lets you accept all, reject all or customise your choice.</p>`
-      : `<p>The site only uses the two items above, which are strictly necessary and stored in your browser: it sets no cookies of its own and uses no audience measurement or advertising tool. That is why no consent banner is displayed. If such tools were added, they would only be activated after your agreement, collected through a banner, and this page would be updated.</p>`)
+      : `<p>The site only uses the two items above, which are strictly necessary and stored in your browser: it sets no cookies of its own and uses no ${cfa ? "" : "audience measurement or "}advertising tool. That is why no consent banner is displayed. If such tools were added, they would only be activated after your agreement, collected through a banner, and this page would be updated.</p>`)
+      + (cfa ? `<p><strong>Audience measurement:</strong> the site uses Cloudflare Web Analytics to count page views and measure site speed. This tool sets no cookie, does not use your browser’s storage and creates no identifier that could track you across sites; statistics are aggregated. It therefore does not require your consent.</p>` : "")
       + `<p>Our host, Cloudflare, may occasionally set a technical security cookie (for example <code>__cf_bm</code>, 30-minute duration) when it needs to tell a visitor apart from a bot. This cookie is strictly necessary to protect the site and is used neither for audience measurement nor for advertising.</p>`;
   const S = fr ? [
     ["Qu’est-ce qu’un cookie ?", `<p>Un cookie (ou traceur) est une information déposée ou lue sur votre terminal lors de la consultation d’un site. Certains sont nécessaires au fonctionnement du site ; les autres ne peuvent être utilisés qu’avec votre consentement.</p>`],

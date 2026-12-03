@@ -29,6 +29,17 @@ mkdirSync(join(ROOT, ".wrangler"), { recursive: true });
 env.DB = createD1(join(ROOT, ".wrangler", "dev-leads.sqlite"));
 const localAdmin = async () => ({ email: "local-preview@localhost" });
 
+// Apply the site-wide "/*" block of _headers (security headers, CSP) like Cloudflare does,
+// so Content-Security-Policy problems show up in the local preview too. HSTS is skipped on http.
+const SITE_HEADERS = {};
+try {
+  const block = (await readFile(join(DIST, "_headers"), "utf8")).split(/\n(?=\S)/).find(b => b.startsWith("/*\n")) || "";
+  for (const line of block.split("\n").slice(1)) {
+    const m = line.match(/^\s+([\w-]+):\s*(.+)$/);
+    if (m && m[1] !== "Strict-Transport-Security") SITE_HEADERS[m[1]] = m[2].replace(/;?\s*upgrade-insecure-requests/, "");
+  }
+} catch { /* not built yet */ }
+
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   if (isAdminPath(url.pathname)) {
@@ -55,7 +66,7 @@ createServer(async (req, res) => {
   try { if ((await stat(file)).isDirectory()) file = join(file, "index.html"); } catch { /* fallthrough */ }
   try {
     const data = await readFile(file);
-    res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream", "cache-control": "no-store" });
+    res.writeHead(200, { ...SITE_HEADERS, "content-type": TYPES[extname(file)] || "application/octet-stream", "cache-control": "no-store" });
     res.end(data);
   } catch {
     res.writeHead(404, { "content-type": TYPES[".html"] });

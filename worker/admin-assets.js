@@ -24,7 +24,7 @@ export const PAGE_HTML = `<!doctype html>
   <div id="alert" class="alert" role="alert" hidden></div>
   <nav class="chips" id="chips" aria-label="Filtrer par statut"></nav>
   <div class="tools">
-    <input type="search" id="q" placeholder="Rechercher un nom, une société, un email, un mot…" aria-label="Rechercher">
+    <input type="search" id="q" placeholder="Rechercher une référence, un nom, une société, un email…" aria-label="Rechercher">
     <select id="form" aria-label="Type de formulaire"><option value="">Tous les formulaires</option></select>
     <button class="btn btn--ghost" id="refresh" type="button">Actualiser</button>
   </div>
@@ -78,6 +78,8 @@ a{color:var(--navy2)}
 .item__top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .item__name{font-weight:600}
 .item__date{font-size:12px;color:var(--mute);white-space:nowrap}
+.item__ref{font:600 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#8A6D3B;letter-spacing:.03em;margin-top:2px}
+.detail .ref{margin:0 0 6px;font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:#8A6D3B;letter-spacing:.04em}
 .item__sub{font-size:13px;color:var(--mute);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .tag{font-size:12px;padding:2px 8px;border-radius:999px;background:#EEF1F4;color:var(--navy2)}
@@ -161,6 +163,7 @@ function adminApp() {
     for (const it of state.items) {
       const btn = el("button", { type: "button", className: "item" },
         el("div", { className: "item__top" }, el("span", { className: "item__name", textContent: it.name || "(sans nom)" }), el("span", { className: "item__date", textContent: fmt(it.created_at) })),
+        it.ref ? el("div", { className: "item__ref", textContent: it.ref }) : null,
         el("div", { className: "item__sub", textContent: [it.company, it.email, it.services].filter(Boolean).join(" · ") }),
         el("div", { className: "tags" },
           el("span", { className: "tag tag--" + it.status, textContent: labelOf(state.statuses, it.status) }),
@@ -184,7 +187,7 @@ function adminApp() {
       state.more = out.more;
       renderChips(out.counts);
       renderList();
-      alertMsg("");
+      alertMsg(out.emailFailedNew ? out.emailFailedNew + (out.emailFailedNew > 1 ? " nouvelles demandes n’ont" : " nouvelle demande n’a") + " pas pu vous être envoyée(s) par email : elles sont marquées « Email en échec » ci-dessous." : "", "info");
     } catch (e) { if (e.message !== "unauthorized") alertMsg(e.message); }
   }
 
@@ -205,7 +208,7 @@ function adminApp() {
     const phoneDigits = (lead.phone || "").replace(/[^\d+]/g, "");
     const wa = phoneDigits.replace(/^\+/, "").replace(/^00/, "");
     const actions = el("div", { className: "actions" },
-      lead.email ? el("a", { className: "btn", href: "mailto:" + lead.email + "?subject=" + encodeURIComponent("Votre demande — CDO Consulting"), textContent: "Répondre par email" }) : null,
+      lead.email ? el("a", { className: "btn", href: "mailto:" + lead.email + "?subject=" + encodeURIComponent("Votre demande" + (lead.ref ? " " + lead.ref : "") + " — CDO Consulting"), textContent: "Répondre par email" }) : null,
       wa.length >= 8 ? el("a", { className: "btn btn--ghost", href: "https://wa.me/" + wa, target: "_blank", rel: "noopener noreferrer", textContent: "WhatsApp" }) : null,
       phoneDigits.length >= 8 ? el("a", { className: "btn btn--ghost", href: "tel:" + phoneDigits, textContent: "Appeler" }) : null);
 
@@ -237,6 +240,7 @@ function adminApp() {
     });
 
     box.replaceChildren(
+      lead.ref ? el("p", { className: "ref", textContent: lead.ref }) : null,
       el("h2", { textContent: lead.name || "(sans nom)" }),
       el("div", { className: "meta", textContent: labelOf(state.forms, lead.form) + " · reçue le " + fmt(lead.created_at) + " · site en " + (lead.site_lang === "en" ? "anglais" : "français") + (lead.page ? " · " + lead.page : "") }),
       actions,

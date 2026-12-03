@@ -2,7 +2,8 @@
 // Static pages come from dist/ (built by `npm run build`); /api/* runs worker/index.js.
 // Secrets (Dashboard → Workers & Pages → cdo-consulting-website → Settings → Variables and Secrets):
 //   RESEND_API_KEY (secret), MAIL_FROM, MAIL_TO, TURNSTILE_SECRET (secret), ALLOWED_ORIGINS,
-//   ACCESS_TEAM_DOMAIN, ACCESS_AUD, ADMIN_EMAILS (admin dashboard), RETENTION_DAYS (default 1095)
+//   ACCESS_TEAM_DOMAIN, ACCESS_AUD, ADMIN_EMAILS (admin dashboard), RETENTION_DAYS (default 1095),
+//   ALERT_WEBHOOK_URL (optional alert when a lead could not be emailed)
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "cdo-consulting-website",

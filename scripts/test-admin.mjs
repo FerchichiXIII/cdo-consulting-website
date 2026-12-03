@@ -20,9 +20,10 @@ const { publicKey, privateKey } = await crypto.subtle.generateKey({ name: "RSASS
 const other = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
 const jwk = { ...(await crypto.subtle.exportKey("jwk", publicKey)), kid: "k1", alg: "RS256" };
 let resendStatus = 200, resendCalls = 0;
-globalThis.fetch = async (url) => {
+let lastMail = null;
+globalThis.fetch = async (url, init) => {
   if (url === `${TEAM}/cdn-cgi/access/certs`) return new Response(JSON.stringify({ keys: [jwk] }));
-  if (url === "https://api.resend.com/emails") { resendCalls++; return new Response(JSON.stringify(resendStatus === 200 ? { id: "em_1" } : { message: "x" }), { status: resendStatus }); }
+  if (url === "https://api.resend.com/emails") { resendCalls++; lastMail = JSON.parse(init.body); return new Response(JSON.stringify(resendStatus === 200 ? { id: "em_1" } : { message: "x" }), { status: resendStatus }); }
   throw new Error("unexpected fetch " + url);
 };
 const b64u = b => Buffer.from(b).toString("base64url");
@@ -53,13 +54,17 @@ assert.equal(r.status, 200); assert.equal(r.body.stored, true); assert.equal(r.b
 const firstId = r.body.id;
 let row = await DB.prepare("SELECT * FROM leads WHERE id = ?").bind(firstId).first();
 assert.equal(row.name, "Camille Martin"); assert.equal(row.email_status, "not_sent"); assert.ok(row.summary.includes("Exemple SAS")); assert.equal(row.form, "inquiry");
-ok("database only (email not set up) → stored, reported as received");
+assert.equal(r.body.ref, `CDO-${new Date().toISOString().slice(0, 4)}-0001`);
+ok("database only (email not set up) → stored with reference, reported as received");
 
 r = await call(contactPost, post("/contact/", contact, 20000), { DB, RESEND_API_KEY: "re_x", MAIL_FROM: "a@b.c" });
 assert.equal(r.status, 200); assert.equal(r.body.stored, true); assert.equal(r.body.emailed, true);
 row = await DB.prepare("SELECT * FROM leads WHERE id = ?").bind(r.body.id).first();
 assert.equal(row.email_status, "sent"); assert.equal(row.form, "contact"); assert.equal(row.services, "Paie & Social");
-ok("database + email → stored and emailed");
+const year = new Date().toISOString().slice(0, 4);
+assert.match(r.body.ref, new RegExp(`^CDO-${year}-0002$`)); assert.equal(row.ref, r.body.ref);
+assert.ok(lastMail.subject.startsWith(`[${r.body.ref}] `)); assert.ok(lastMail.html.includes(`Référence ${r.body.ref}`));
+ok("database + email → stored and emailed; reference CDO-YYYY-NNNN in subject and body");
 
 resendStatus = 500;
 r = await call(contactPost, post("/contact/", { ...contact, firstName: "Léa" }, 20000), { DB, RESEND_API_KEY: "re_x", MAIL_FROM: "a@b.c" });
@@ -163,14 +168,55 @@ assert.equal((await res.json()).db, false);
 res = await adm("/api/admin/leads", { tok: T, e: { ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD } });
 assert.equal(res.status, 503); ok("missing database binding reported clearly");
 
+// ---- alerts and health ----
+{
+  const hooks = [];
+  const prev = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (url === "https://hooks.example/alert") { hooks.push(JSON.parse(init.body)); return new Response("ok"); }
+    return prev(url, init);
+  };
+  resendStatus = 500;
+  const quiet = console.error; console.error = () => {};
+  const rr = await call(contactPost, post("/contact/", contact, 20000), { DB, RESEND_API_KEY: "re_x", MAIL_FROM: "a@b.c", ALERT_WEBHOOK_URL: "https://hooks.example/alert" });
+  console.error = quiet;
+  resendStatus = 200;
+  assert.equal(rr.status, 200); assert.equal(hooks.length, 1);
+  assert.ok(hooks[0].text.includes(rr.body.ref)); assert.ok(!hooks[0].text.includes("jean@exemple.fr")); assert.ok(!hooks[0].text.includes("Durand"));
+  ok("failed email → webhook alert with the reference and no personal data");
+  const lst = await (await adm("/api/admin/leads", { tok: T })).json();
+  assert.ok(lst.emailFailedNew >= 1); ok("dashboard reports new requests whose email failed");
+  const qlog = console.log; console.log = () => {};
+  await worker.scheduled({}, { DB, ALERT_WEBHOOK_URL: "https://hooks.example/alert" }, {});
+  console.log = qlog;
+  assert.equal(hooks.length, 2); assert.match(hooks[1].text, /24 h/); ok("daily job re-alerts about failed emails");
+  globalThis.fetch = prev;
+  let h = await worker.fetch(new Request(O + "/api/health"), { DB }, {});
+  assert.equal(h.status, 200); assert.deepEqual(await h.json(), { ok: true });
+  h = await worker.fetch(new Request(O + "/api/health"), { DB: brokenDB }, {});
+  assert.equal(h.status, 503); ok("/api/health: 200 when healthy, 503 when the database fails");
+}
+
+// ---- upgrade of a database created before reference numbers existed ----
+{
+  const old = createD1();
+  await old.prepare(`CREATE TABLE leads (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, form TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', name TEXT NOT NULL DEFAULT '', company TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', services TEXT NOT NULL DEFAULT '', contact_method TEXT NOT NULL DEFAULT '', site_lang TEXT NOT NULL DEFAULT 'fr', page TEXT NOT NULL DEFAULT '', summary TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '{}', email_status TEXT NOT NULL DEFAULT 'not_sent', note TEXT NOT NULL DEFAULT '')`).run();
+  await old.prepare("INSERT INTO leads (id, created_at, updated_at, form) VALUES ('11111111-1111-1111-1111-111111111111', '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z', 'contact')").run();
+  const rr = await call(contactPost, post("/contact/", contact, 20000), { DB: old });
+  assert.equal(rr.status, 200); assert.match(rr.body.ref, /^CDO-\d{4}-0001$/);
+  const res2 = await worker.fetch(new Request(O + "/api/admin/leads?q=" + rr.body.ref, { headers: { "cf-access-jwt-assertion": await token() } }), { ...env, DB: old }, {});
+  const o2 = await res2.json(); assert.equal(o2.items.length, 1); assert.equal(o2.items[0].ref, rr.body.ref);
+  ok("existing database upgraded in place (ref column added, old rows kept); search by reference");
+}
+
 // ---- retention ---------------------------------------------------------------------
 await DB.prepare("UPDATE leads SET updated_at = ? WHERE name = 'Léa Durand'").bind(new Date(Date.now() - 1100 * 86400_000).toISOString()).run();
 assert.equal(await purgeOld(DB), 1);
-assert.equal((await DB.prepare("SELECT COUNT(*) AS c FROM leads").first()).c, 1);
+assert.equal((await DB.prepare("SELECT COUNT(*) AS c FROM leads").first()).c, 2);
 const logs = []; const log = console.log; console.log = (...a) => logs.push(a.join(" "));
 await worker.scheduled({}, { DB, RETENTION_DAYS: "1" }, {});
 console.log = log;
-assert.equal((await DB.prepare("SELECT COUNT(*) AS c FROM leads").first()).c, 1); // all recent
+assert.equal((await DB.prepare("SELECT COUNT(*) AS c FROM leads").first()).c, 2); // all recent
 assert.ok(logs.some(l => l.includes("leads_purged 0"))); ok("leads untouched for 3 years are purged; daily job runs");
 
 console.log(`All ${n} leads & admin tests passed.`);
