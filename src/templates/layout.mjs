@@ -49,21 +49,9 @@ const svcNameShort = { compta: L("Comptabilité & Fiscalité", "Accounting & Tax
 export { svcNameShort };
 
 // ---------------------------------------------------------------- logo
-let logoN = 0;
-export function logo(variant = "light") {
-  // Brand logo: interlocking "CDO" monogram (gold → cream), gold divider, "CDO" wordmark and "CONSULTING".
-  const id = `cdo-g${++logoN}`;
-  const word = variant === "light" ? "#F6EFCF" : "#10243A";
-  const ring = variant === "light" ? "#F3E6B3" : "#B8933A";
-  return `<svg class="logo-svg" viewBox="0 0 540 100" role="img" aria-label="CDO Consulting" xmlns="http://www.w3.org/2000/svg">
-  <defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="95" y1="0" x2="180" y2="0"><stop offset="0" stop-color="#C9A23C"/><stop offset=".55" stop-color="#D9BE6A"/><stop offset="1" stop-color="${ring}"/></linearGradient></defs>
-  <path d="M74.3 26.2A37 37 0 1 0 74.3 73.8" fill="none" stroke="#C9A23C" stroke-width="14"/>
-  <circle cx="202" cy="50" r="37" fill="none" stroke="${ring}" stroke-width="14"/>
-  <path d="M95 13H140A37 37 0 0 1 140 87H95Z" fill="none" stroke="url(#${id})" stroke-width="14" stroke-linejoin="miter"/>
-  <rect x="283" y="6" width="2.4" height="88" fill="#C9A23C"/>
-  <text x="316" y="64" textLength="212" lengthAdjust="spacingAndGlyphs" font-family="Cambria, Georgia, 'Times New Roman', serif" font-size="64" font-weight="700" fill="${word}">CDO</text>
-  <text x="318" y="93" textLength="210" lengthAdjust="spacing" font-family="-apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="19" font-weight="600" fill="#C9A23C">CONSULTING</text>
-</svg>`;
+// Brand logo: the official CDO Consulting artwork (transparent PNG, made for dark backgrounds).
+export function logo() {
+  return `<img class="logo-svg" src="/assets/img/logo-cdo.png" width="720" height="170" alt="CDO Consulting" decoding="async">`;
 }
 
 // ---------------------------------------------------------------- social
