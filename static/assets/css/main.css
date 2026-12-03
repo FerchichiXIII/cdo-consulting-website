@@ -1136,3 +1136,8 @@ fieldset.field { border: 0; margin: 0; padding: 0; }
 
 /* brand logo (wider monogram + wordmark) */
 .nav__link { white-space: nowrap; }
+.logo-svg { height: 58px; }
+.is-scrolled .logo-svg { height: 48px; }
+.logo-full { display: block; width: 260px; max-width: 100%; height: auto; }
+@media (max-width: 1023px) { .logo-svg { height: 50px; } }
+@media (max-width: 599px) { .logo-svg, .is-scrolled .logo-svg { height: 44px; } }

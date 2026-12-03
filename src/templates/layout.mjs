@@ -49,9 +49,12 @@ const svcNameShort = { compta: L("Comptabilité & Fiscalité", "Accounting & Tax
 export { svcNameShort };
 
 // ---------------------------------------------------------------- logo
-// Brand logo: the official CDO Consulting artwork (transparent WebP, made for dark backgrounds).
-export function logo() {
-  return `<img class="logo-svg" src="/assets/img/logo-cdo.webp" width="480" height="114" alt="CDO Consulting">`;
+// Brand logo: official CDO Consulting artwork (transparent WebP, made for dark backgrounds).
+// "full" adds the tagline « Partenaire de vos investissements » (used in the footer).
+export function logo(variant = "header") {
+  return variant === "full"
+    ? `<img class="logo-full" src="/assets/img/logo-cdo-full.webp" width="720" height="243" alt="CDO Consulting — Partenaire de vos investissements" loading="lazy">`
+    : `<img class="logo-svg" src="/assets/img/logo-cdo.webp" width="560" height="182" alt="CDO Consulting">`;
 }
 
 // ---------------------------------------------------------------- social
@@ -81,7 +84,7 @@ function header(lang, page) {
   const isActive = k => (page.navKey === k ? ' aria-current="page"' : "");
   return `<header class="site-header" data-header>
   <div class="container site-header__inner">
-    <a class="brand" href="${url("home", lang)}" aria-label="CDO Consulting — ${t(UI.homeCrumb)}">${logo("light")}</a>
+    <a class="brand" href="${url("home", lang)}" aria-label="CDO Consulting — ${t(UI.homeCrumb)}">${logo()}</a>
     <nav class="nav" aria-label="${lang === "fr" ? "Navigation principale" : "Main navigation"}">
       <ul class="nav__list">
         <li class="nav__item has-mega">
@@ -143,7 +146,7 @@ function footer(lang) {
   return `<footer class="site-footer">
   <div class="container site-footer__grid">
     <div class="site-footer__brand">
-      <a href="${url("home", lang)}" class="brand">${logo("light")}</a>
+      <a href="${url("home", lang)}" class="brand">${logo("full")}</a>
       <p>${t(UI.footerAbout)}</p>
       <p class="site-footer__follow">${t(UI.follow)}</p>
       ${socialLinks(lang)}
