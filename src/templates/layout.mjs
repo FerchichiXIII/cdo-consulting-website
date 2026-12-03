@@ -290,6 +290,7 @@ ${alt.fr ? `<link rel="alternate" hreflang="fr" href="${abs(alt.fr)}">
 <script src="/assets/js/site-config.js?v=${p.v}" defer></script>
 <script src="/assets/js/main.js?v=${p.v}" defer></script>
 ${p.formPage ? `<script type="module" src="/assets/js/form.js?v=${p.v}"></script>` : ""}
+${p.contactForm ? `<script type="module" src="/assets/js/contact-form.js?v=${p.v}"></script>` : ""}
 ${ld}
 </head>
 <body class="${p.bodyClass || ""}" data-page="${p.key}" data-lang="${lang}">

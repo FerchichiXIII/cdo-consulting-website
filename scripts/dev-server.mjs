@@ -1,10 +1,12 @@
-// Local preview server: serves dist/ and runs functions/api/inquiry.js like Cloudflare Pages would.
+// Local preview server: serves dist/ and runs functions/api/{inquiry,contact}.js like Cloudflare Pages would.
 // Env vars are read from .dev.vars (same format as Wrangler). Usage: npm run dev
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { join, extname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import * as fn from "../functions/api/inquiry.js";
+import * as inquiryFn from "../functions/api/inquiry.js";
+import * as contactFn from "../functions/api/contact.js";
+const API = { "/api/inquiry": inquiryFn, "/api/contact": contactFn };
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const DIST = join(ROOT, "dist");
@@ -21,7 +23,8 @@ try {
 
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
-  if (url.pathname === "/api/inquiry") {
+  if (API[url.pathname]) {
+    const fn = API[url.pathname];
     const body = await new Promise(r => { let d = ""; req.on("data", c => (d += c)); req.on("end", () => r(d)); });
     const request = new Request(url, { method: req.method, headers: req.headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : body });
     const handler = req.method === "POST" ? fn.onRequestPost : fn.onRequest;

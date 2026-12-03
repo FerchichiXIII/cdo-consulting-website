@@ -4,6 +4,7 @@ import { services, byId, L } from "../content/services.mjs";
 import * as IL from "./illustrations.mjs";
 import { url, abs, T, esc, page, ctaBand, breadcrumbs, breadcrumbLd, shareBar, waLink, svcNameShort, UI, ROUTES } from "./layout.mjs";
 import { PHOTOS, PHOTO_CREDITS } from "../content/photos.mjs";
+import { SERVICES, METHODS } from "../../shared/contact-schema.js";
 
 // ---------------------------------------------------------------- photography
 const hasPhoto = slot => !!(PHOTOS[slot] && PHOTOS[slot].file);
@@ -853,6 +854,46 @@ export function requestPage(lang, v) {
 // =============================================================================
 // CONTACT
 // =============================================================================
+// Quick contact form (contact page) — rendered server-side, driven by /assets/js/contact-form.js,
+// validated by shared/contact-schema.js, sent by functions/api/contact.js (email) or wa.me (WhatsApp).
+function quickContactForm(lang) {
+  const fr = lang === "fr";
+  const t = T(lang);
+  const err = n => `<p class="field__error" id="qc-${n}-err" data-error-for="${n}"></p>`;
+  const opt = SERVICES.map(s => `<option value="${s.v}">${esc(s[lang])}</option>`).join("");
+  const radio = METHODS.map((m, i) => `<label class="choice choice--radio"><input type="radio" name="contactMethod" value="${m.v}"${i === 0 ? " checked" : ""}><span class="choice__mark"></span><span>${icon(m.v === "email" ? "mail" : "whatsapp")} ${esc(m[lang])}</span></label>`).join("");
+  return `
+<section class="section section--white" id="ecrire" aria-labelledby="qc-title">
+  <div class="container split split--docs qc-layout">
+    <div class="qc-intro">
+      ${sectionHead(fr ? "Message rapide" : "Quick message", fr ? "Décrivez votre besoin en quelques lignes" : "Describe your needs in a few lines", fr ? "Indiquez le service qui vous intéresse et comment vous préférez être recontacté. Pour une proposition détaillée, utilisez plutôt le formulaire guidé." : "Tell us which service you are interested in and how you would like us to get back to you. For a detailed proposal, use the guided form instead.", "", "qc-title")}
+      <ul class="qc-points">
+        <li>${icon("mail")}<span>${fr ? "<strong>Par email</strong> : votre message nous est transmis directement, nous vous répondons à l’adresse indiquée." : "<strong>By email</strong>: your message is sent to us directly and we reply to the address you give."}</span></li>
+        <li>${icon("whatsapp")}<span>${fr ? "<strong>Par WhatsApp</strong> : WhatsApp s’ouvre avec votre message prérempli ; il vous suffit d’appuyer sur « Envoyer »." : "<strong>By WhatsApp</strong>: WhatsApp opens with your message prefilled; you just tap “Send”."}</span></li>
+      </ul>
+      <a class="link-arrow" href="${url("request", lang)}">${fr ? "Préférer le formulaire guidé" : "Use the guided form instead"} ${icon("arrowRight")}</a>
+    </div>
+    <div class="qc-card reveal">
+      <noscript><p class="qc-noscript">${fr ? `Ce formulaire nécessite JavaScript. Vous pouvez nous écrire directement à <a href="mailto:${config.contact.email}">${config.contact.email}</a> ou sur <a href="${waLink()}">WhatsApp</a>.` : `This form requires JavaScript. You can write to us directly at <a href="mailto:${config.contact.email}">${config.contact.email}</a> or on <a href="${waLink()}">WhatsApp</a>.`}</p></noscript>
+      <form class="qc-form" id="quick-contact" data-endpoint="/api/contact" novalidate hidden>
+        <div class="qc-grid">
+          <div class="field" data-field="firstName"><label for="qc-firstName">${fr ? "Prénom" : "First name"}</label><input id="qc-firstName" name="firstName" type="text" autocomplete="given-name" maxlength="80" required aria-describedby="qc-firstName-err">${err("firstName")}</div>
+          <div class="field" data-field="lastName"><label for="qc-lastName">${fr ? "Nom" : "Last name"}</label><input id="qc-lastName" name="lastName" type="text" autocomplete="family-name" maxlength="80" required aria-describedby="qc-lastName-err">${err("lastName")}</div>
+          <div class="field field--full" data-field="service"><label for="qc-service">${fr ? "Service souhaité" : "Service needed"}</label><select id="qc-service" name="service" required aria-describedby="qc-service-err"><option value="">${fr ? "Choisissez un service…" : "Choose a service…"}</option>${opt}</select>${err("service")}</div>
+          <div class="field field--full" data-field="description"><label for="qc-description">${fr ? "Description de votre besoin" : "Describe your needs"}</label><textarea id="qc-description" name="description" maxlength="2000" required aria-describedby="qc-description-help qc-description-err" placeholder="${fr ? "Ex. : PME de 15 salariés, nous cherchons à externaliser la tenue comptable et la paie à partir de janvier." : "E.g. a 15-employee SME looking to outsource bookkeeping and payroll from January."}"></textarea><p class="field__help" id="qc-description-help">${fr ? "20 caractères minimum. N’indiquez pas de données sensibles (santé, numéros de sécurité sociale, coordonnées bancaires)." : "At least 20 characters. Please do not include sensitive data (health, social security numbers, bank details)."}</p>${err("description")}</div>
+          <fieldset class="field field--full" data-field="contactMethod"><legend>${fr ? "Comment souhaitez-vous être recontacté ?" : "How would you like us to get back to you?"}</legend><div class="choices qc-methods">${radio}</div>${err("contactMethod")}</fieldset>
+          <div class="field field--full" data-field="email" data-show-for="email"><label for="qc-email">${fr ? "Votre email" : "Your email"}</label><input id="qc-email" name="email" type="email" autocomplete="email" maxlength="160" aria-describedby="qc-email-err" placeholder="${fr ? "prenom.nom@entreprise.fr" : "firstname.lastname@company.com"}">${err("email")}</div>
+          <div class="field field--full consent-box" data-field="consentPrivacy"><label class="choice"><input type="checkbox" name="consentPrivacy" aria-describedby="qc-consentPrivacy-err"><span class="choice__mark">${icon("check")}</span><span>${fr ? "J’accepte que CDO Consulting utilise ces informations pour répondre à ma demande." : "I agree that CDO Consulting may use this information to answer my request."}</span></label><p>${fr ? `Voir notre <a href="${url("privacy", lang)}">politique de confidentialité</a>.` : `See our <a href="${url("privacy", lang)}">privacy policy</a>.`}</p>${err("consentPrivacy")}</div>
+        </div>
+        <div class="qc-hp" aria-hidden="true"><label for="qc-website">Website</label><input id="qc-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+        <div class="qc-actions"><button type="submit" class="btn btn--primary" data-submit><span data-label-email>${fr ? "Envoyer mon message" : "Send my message"}</span><span data-label-whatsapp hidden>${fr ? "Ouvrir WhatsApp avec mon message" : "Open WhatsApp with my message"}</span> ${icon("arrowRight")}</button></div>
+        <div class="qc-status" role="status" aria-live="polite" tabindex="-1"></div>
+      </form>
+    </div>
+  </div>
+</section>`;
+}
+
 export function contactPage(lang, v) {
   const t = T(lang); const fr = lang === "fr";
   const crumbs = [{ name: t(UI.nav.contact), href: url("contact", lang) }];
@@ -882,7 +923,8 @@ export function contactPage(lang, v) {
     </ul>
   </div>
 </section>
-<section class="section section--white" aria-labelledby="ways">
+${quickContactForm(lang)}
+<section class="section section--light" aria-labelledby="ways">
   <div class="container">
     ${sectionHead(fr ? "Par où commencer" : "Where to start", fr ? "Choisissez la démarche qui vous convient" : "Choose what suits you", "", "section-head--center", "ways")}
     <ul class="audience">${reasons.map(([i, a, b, h, l], n) => `<li class="audience__card reveal" style="--i:${n}"><span class="audience__icon">${icon(i)}</span><h3>${t(a)}</h3><p>${t(b)}</p><a class="link-arrow" href="${h}">${t(l)} ${icon("arrowRight")}</a></li>`).join("")}</ul>
@@ -896,7 +938,7 @@ export function contactPage(lang, v) {
 </section>
 ${ctaBand(lang, { id: "contact" })}`;
   return page(lang, {
-    key: "contact", v, path: url("contact", lang), alt: ROUTES.contact, navKey: "contact", bodyClass: "is-contact",
+    key: "contact", v, path: url("contact", lang), alt: ROUTES.contact, navKey: "contact", bodyClass: "is-contact", contactForm: true,
     title: fr ? "Contact — CDO Consulting | Email, téléphone, WhatsApp" : "Contact — CDO Consulting | Email, phone, WhatsApp",
     description: fr ? "Contactez CDO Consulting : dhiaouni@consulting-cdo.com, +216 28 711 372 (téléphone et WhatsApp). Équipe basée à La Nouvelle Soukra, Tunis, Tunisie." : "Contact CDO Consulting: dhiaouni@consulting-cdo.com, +216 28 711 372 (phone and WhatsApp). Team based in La Nouvelle Soukra, Tunis, Tunisia.",
     ld: [breadcrumbLd(lang, crumbs), { "@context": "https://schema.org", "@type": "ContactPage", name: "Contact", url: abs(url("contact", lang)), about: { "@id": abs("/#organization") } }],
@@ -1001,7 +1043,7 @@ export function privacyPage(lang, v) {
     ["Coordonnées", `<ul><li>Email : ${mail}</li><li>WhatsApp : ${wa}</li><li>Courrier : CDO Consulting, ${E.addressFr}</li></ul>
       <p>Pour toute question sur vos données personnelles, écrivez-nous de préférence par email en indiquant « Données personnelles » dans l’objet.</p>`],
     ["Champ d’application", `<p>Cette politique s’applique au site consulting-cdo.com, en français et en anglais, et en particulier :</p>
-      <ul><li>au formulaire de demande d’accompagnement (pages « Demande » et « Request ») ;</li><li>aux échanges que vous engagez avec nous par email ou par WhatsApp depuis le site ;</li><li>aux informations que le site enregistre dans votre navigateur.</li></ul>
+      <ul><li>au formulaire de demande d’accompagnement (pages « Demande » et « Request ») ;</li><li>au formulaire « Message rapide » de la page Contact ;</li><li>aux échanges que vous engagez avec nous par email ou par WhatsApp depuis le site ;</li><li>aux informations que le site enregistre dans votre navigateur.</li></ul>
       <p>Elle ne couvre pas les données que nos clients nous confient dans le cadre d’une mission (comptabilité, paie, finance, conseil), qui sont régies par le contrat conclu avec chaque client, ni les sites et services tiers vers lesquels le site renvoie (WhatsApp, Facebook, LinkedIn…), qui appliquent leurs propres politiques.</p>`],
     ["Données personnelles collectées", `<p><strong>Données que vous saisissez dans le formulaire</strong>, réparti en six étapes :</p>
       <ul><li><strong>Coordonnées :</strong> nom et prénom, nom de la société, adresse email, numéro de téléphone, pays et, si vous le souhaitez, site internet.</li>
@@ -1014,6 +1056,7 @@ export function privacyPage(lang, v) {
         <li>Consulting : nature du projet, objectif, délai envisagé et état d’avancement.</li></ul></li>
       <li><strong>Votre projet :</strong> description du besoin, date de démarrage souhaitée, type d’engagement, moyen de contact et langue préférés.</li>
       <li><strong>Confirmation :</strong> case à cocher obligatoire indiquant que vous avez pris connaissance de la présente politique et acceptez le traitement de votre demande. Le formulaire ne comporte aucune inscription à une newsletter ni aucun consentement à des fins publicitaires.</li></ul>
+      <p><strong>Formulaire « Message rapide » (page Contact) :</strong> prénom, nom, service souhaité, description de votre besoin, moyen de réponse choisi (email ou WhatsApp), votre adresse email si vous choisissez l’email, et la même case de confirmation. Si vous choisissez WhatsApp, ces informations ne nous sont pas transmises par le site : elles servent uniquement à préparer le message que vous envoyez vous-même dans WhatsApp.</p>
       <p>Nous ne vous demandons aucune donnée sensible (santé, opinions, etc.) ni de données nominatives sur vos salariés. Merci de ne pas en saisir dans les zones de texte libre.</p>
       <p><strong>Informations jointes à l’envoi :</strong> page du site d’où provient la demande, langue du site, date et heure de l’envoi.</p>
       <p><strong>Éléments techniques de protection :</strong> le formulaire transmet aussi le temps de remplissage et un champ invisible destiné à détecter les robots. Ces éléments servent uniquement à protéger le formulaire : ils ne figurent pas dans l’email qui nous est transmis et ne sont pas conservés par le site.</p>
@@ -1040,6 +1083,7 @@ export function privacyPage(lang, v) {
       <li>Le serveur contrôle la demande (format, taille, protections anti-abus), ne retient que les champs prévus par le formulaire et vérifie à nouveau chaque réponse.</li>
       <li>Si la demande est valide, il la met en forme et l’envoie par email, via le service Resend, à l’adresse de CDO Consulting.</li>
       <li>Le site ne vous confirme l’envoi que si le service d’email a accepté le message. Sinon, un message d’erreur s’affiche, vos réponses restent dans votre navigateur et d’autres moyens de contact vous sont proposés.</li></ol>
+      <p>Le formulaire « Message rapide » de la page Contact suit le même parcours lorsque vous choisissez l’email (étapes 2 à 5, sans brouillon enregistré dans votre navigateur). Lorsque vous choisissez WhatsApp, rien n’est envoyé au serveur du site : WhatsApp s’ouvre avec votre message prérempli (section 12).</p>
       <p>Le site ne conserve pas de base de données des demandes : une fois envoyée, votre demande existe sous la forme d’un email dans la messagerie de CDO Consulting, ainsi que dans les journaux techniques des prestataires (section 15). Aucun email de confirmation ne vous est envoyé automatiquement.</p>`],
     ["Communication par email", `<ul><li>Les demandes envoyées depuis le formulaire sont adressées à ${mail}. L’email contient l’ensemble de vos réponses, ainsi que la page d’origine, la langue du site et la date d’envoi.</li>
       <li>Votre adresse email est indiquée comme adresse de réponse, afin que nous puissions vous répondre directement.</li>
@@ -1055,6 +1099,7 @@ export function privacyPage(lang, v) {
       <p>Ces prestataires appliquent leurs propres conditions et documents relatifs à la protection des données. Le site ne charge aucune police, carte, vidéo ou autre contenu hébergé par un tiers, et ses images sont hébergées avec le site.</p>`],
     ["Communication par WhatsApp", `<ul><li>WhatsApp est un moyen de contact facultatif : vous pouvez toujours utiliser le formulaire ou l’email.</li>
       <li>Les liens WhatsApp du site ouvrent une conversation avec le ${c.phoneDisplay}. Rien n’est envoyé tant que vous n’envoyez pas vous-même le message dans WhatsApp.</li>
+      <li>Depuis le formulaire « Message rapide » de la page Contact, choisir WhatsApp ouvre une conversation avec votre prénom, nom, service souhaité et description préremplis ; le message n’est envoyé que si vous appuyez vous-même sur « Envoyer ».</li>
       <li>Depuis le formulaire, vous pouvez préparer un message prérempli avec l’ensemble de vos réponses. Vérifiez-le avant de l’envoyer ; s’il est trop long, il vous est proposé de le copier puis de le coller.</li>
       <li>WhatsApp est un service de Meta : vos messages sont traités par WhatsApp selon ses propres conditions et sa politique de confidentialité. CDO Consulting reçoit votre message, votre numéro et le nom associé à votre compte.</li></ul>`],
     ["Cookies et stockage dans votre navigateur", `<p>Le site ne dépose lui-même aucun cookie. Il utilise deux éléments de stockage de votre navigateur, strictement nécessaires :</p>
@@ -1119,7 +1164,7 @@ export function privacyPage(lang, v) {
     ["Contact information", `<ul><li>Email: ${mail}</li><li>WhatsApp: ${wa}</li><li>Post: CDO Consulting, ${E.addressEn}</li></ul>
       <p>For any question about your personal data, please preferably email us with “Personal data” in the subject line.</p>`],
     ["Scope of this policy", `<p>This policy applies to the consulting-cdo.com website, in French and English, and in particular to:</p>
-      <ul><li>the engagement request form (“Demande” and “Request” pages);</li><li>the conversations you start with us by email or WhatsApp from the website;</li><li>the information the website stores in your browser.</li></ul>
+      <ul><li>the engagement request form (“Demande” and “Request” pages);</li><li>the “Quick message” form on the Contact page;</li><li>the conversations you start with us by email or WhatsApp from the website;</li><li>the information the website stores in your browser.</li></ul>
       <p>It does not cover data that our clients entrust to us as part of an engagement (accounting, payroll, finance, consulting), which is governed by the contract with each client, nor third-party websites and services the site links to (WhatsApp, Facebook, LinkedIn…), which apply their own policies.</p>`],
     ["Personal data collected", `<p><strong>Data you enter in the form</strong>, which has six steps:</p>
       <ul><li><strong>Contact details:</strong> full name, company name, email address, phone number, country and, if you wish, website.</li>
@@ -1132,6 +1177,7 @@ export function privacyPage(lang, v) {
         <li>Consulting: type of project, objective, expected timeline and current status.</li></ul></li>
       <li><strong>Your project:</strong> description of your needs, desired start date, type of engagement, preferred contact method and language.</li>
       <li><strong>Confirmation:</strong> a mandatory checkbox confirming that you have read this policy and agree to your request being processed. The form includes no newsletter subscription and no consent for advertising purposes.</li></ul>
+      <p><strong>“Quick message” form (Contact page):</strong> first name, last name, service needed, description of your needs, chosen reply method (email or WhatsApp), your email address if you choose email, and the same confirmation checkbox. If you choose WhatsApp, the website does not send this information to us: it is only used to prepare the message that you send yourself in WhatsApp.</p>
       <p>We do not ask for any sensitive data (health, opinions, etc.) or for named data about your employees. Please do not enter any in the free-text fields.</p>
       <p><strong>Information attached on sending:</strong> the page of the site the request comes from, the site language, and the date and time of sending.</p>
       <p><strong>Technical protection elements:</strong> the form also sends the time taken to complete it and an invisible field designed to detect bots. These are used only to protect the form: they are not included in the email sent to us and are not stored by the website.</p>
@@ -1158,6 +1204,7 @@ export function privacyPage(lang, v) {
       <li>The server checks the request (format, size, anti-abuse protections), keeps only the fields the form provides for and checks every answer again.</li>
       <li>If the request is valid, it formats it and sends it by email, through the Resend service, to CDO Consulting’s address.</li>
       <li>The website only confirms sending if the email service has accepted the message. Otherwise an error message is shown, your answers stay in your browser and other contact options are offered.</li></ol>
+      <p>The “Quick message” form on the Contact page follows the same path when you choose email (steps 2 to 5, with no draft stored in your browser). When you choose WhatsApp, nothing is sent to the website’s server: WhatsApp opens with your message prefilled (section 12).</p>
       <p>The website keeps no database of requests: once sent, your request exists as an email in CDO Consulting’s mailbox and in the providers’ technical logs (section 15). No confirmation email is sent to you automatically.</p>`],
     ["Email communication", `<ul><li>Requests sent from the form are delivered to ${mail}. The email contains all your answers, together with the page of origin, the site language and the date of sending.</li>
       <li>Your email address is set as the reply-to address so that we can answer you directly.</li>
@@ -1173,6 +1220,7 @@ export function privacyPage(lang, v) {
       <p>These providers apply their own terms and data protection documentation. The website loads no fonts, maps, videos or other content hosted by third parties, and its images are hosted with the website.</p>`],
     ["WhatsApp communication", `<ul><li>WhatsApp is an optional contact method: you can always use the form or email instead.</li>
       <li>The website’s WhatsApp links open a conversation with ${c.phoneDisplay}. Nothing is sent until you send the message yourself in WhatsApp.</li>
+      <li>From the “Quick message” form on the Contact page, choosing WhatsApp opens a conversation with your first name, last name, service needed and description prefilled; the message is only sent if you tap “Send” yourself.</li>
       <li>From the form, you can prepare a message pre-filled with all your answers. Check it before sending; if it is too long, you are offered to copy and paste it.</li>
       <li>WhatsApp is a Meta service: your messages are processed by WhatsApp under its own terms and privacy policy. CDO Consulting receives your message, your number and the name linked to your account.</li></ul>`],
     ["Cookies and browser storage", `<p>The website sets no cookies of its own. It uses two strictly necessary browser storage items:</p>

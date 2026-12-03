@@ -10,7 +10,7 @@
   "scripts": {
     "build": "node build.mjs",
     "dev": "node build.mjs && node scripts/dev-server.mjs",
-    "test": "node build.mjs && node scripts/test-function.mjs && node scripts/check-site.mjs",
+    "test": "node build.mjs && node scripts/test-function.mjs && node scripts/test-contact.mjs && node scripts/check-site.mjs",
     "images": "node scripts/make-images.mjs"
   },
   "devDependencies": {
