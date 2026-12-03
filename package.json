@@ -11,7 +11,8 @@
     "build": "node build.mjs",
     "dev": "node build.mjs && node scripts/dev-server.mjs",
     "test": "node build.mjs && node scripts/test-function.mjs && node scripts/test-contact.mjs && node scripts/check-site.mjs",
-    "images": "node scripts/make-images.mjs"
+    "images": "node scripts/make-images.mjs",
+    "photos": "node scripts/make-photos.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.170.0"

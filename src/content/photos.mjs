@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Photography — free Unsplash License photos, downloaded once and served from
 // /assets/img/photos/ (no third-party request from visitors' browsers).
-// Each file exists in three widths: <slot>-800.jpg, <slot>-1400.jpg, <slot>-2400.jpg
+// Masters: assets-src/photos/<slot>.jpg → `npm run photos` builds <slot>-{640,1080,1600,2000}.webp
 // `file: null` → a neutral navy fallback is rendered instead (no broken image).
 // The people shown are stock models: never caption them as CDO staff or clients.
 // ---------------------------------------------------------------------------

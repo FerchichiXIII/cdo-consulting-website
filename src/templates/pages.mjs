@@ -13,7 +13,7 @@ function photo(slot, lang, { cls = "", sizes = "100vw", eager = false, decorativ
   if (!p || !p.file) return `<span class="photo-fallback ${cls}" aria-hidden="true"></span>`;
   const base = `/assets/img/photos/${p.file}`;
   const alt = decorative ? "" : esc(T(lang)(p.alt));
-  return `<img class="photo ${cls}" src="${base}-1400.jpg" srcset="${base}-800.jpg 800w, ${base}-1400.jpg 1400w, ${base}-2400.jpg 2400w" sizes="${sizes}" width="${p.w}" height="${p.h}" alt="${alt}" loading="${eager ? "eager" : "lazy"}"${eager ? ' fetchpriority="high"' : ""} decoding="async" style="object-position:${p.pos}">`;
+  return `<img class="photo ${cls}" src="${base}-1080.webp" srcset="${base}-640.webp 640w, ${base}-1080.webp 1080w, ${base}-1600.webp 1600w, ${base}-2000.webp 2000w" sizes="${sizes}" width="${p.w}" height="${p.h}" alt="${alt}" loading="${eager ? "eager" : "lazy"}"${eager ? ' fetchpriority="high"' : ""} decoding="${eager ? "sync" : "async"}" style="object-position:${p.pos}">`;
 }
 // Hero background: the photo when available, otherwise the original navy gradient.
 const heroBg = (slot, lang) => hasPhoto(slot)
