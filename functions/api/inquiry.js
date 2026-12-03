@@ -1,30 +1,27 @@
 // ---------------------------------------------------------------------------
 // Cloudflare Pages Function — POST /api/inquiry
-// Validates the inquiry server-side and sends it by email through Resend
-// (https://resend.com). Secrets live in Cloudflare environment variables:
+// Validates the inquiry server-side, saves it in the leads database (D1 binding DB,
+// shown in the /admin/ dashboard) and emails it through Resend (https://resend.com).
+// Secrets live in Cloudflare environment variables:
 //
-//   RESEND_API_KEY     (required)  Resend API key — secret
-//   MAIL_FROM          (required)  e.g. "CDO Consulting <site@consulting-cdo.com>"
+//   RESEND_API_KEY     (optional*) Resend API key — secret
+//   MAIL_FROM          (optional*)  e.g. "CDO Consulting <site@consulting-cdo.com>"
 //                                  (domain must be verified in Resend)
 //   MAIL_TO            (optional)  defaults to dhiaouni@consulting-cdo.com
 //   TURNSTILE_SECRET   (optional)  enables Cloudflare Turnstile verification
 //   ALLOWED_ORIGINS    (optional)  comma-separated list (default: same origin only), e.g.
 //                                  "https://consulting-cdo.com,https://www.consulting-cdo.com"
 //
-// The endpoint NEVER reports success unless Resend accepted the message.
+// * At least one of email (RESEND_API_KEY + MAIL_FROM) or the DB binding is needed.
+// The endpoint NEVER reports success unless Resend accepted the message or D1 stored it.
 // ---------------------------------------------------------------------------
-import { validateAll, buildSummary, DEPARTMENTS } from "../../shared/form-schema.js";
+import { validateAll, buildSummary, summaryText, DEPARTMENTS } from "../../shared/form-schema.js";
+import { deliver, json } from "../../shared/deliver.js";
 import { originAllowed, rateLimited } from "../../shared/request-guard.js";
 
-const DEFAULT_TO = "dhiaouni@consulting-cdo.com";
 const MAX_BODY = 60_000;
 const MIN_FILL_MS = 4_000;
 
-const json = (status, body) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
-  });
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clean = s => String(s).replace(/[\r\n]+/g, " ").slice(0, 150);
@@ -110,35 +107,21 @@ export async function onRequestPost({ request, env }) {
   const errors = validateAll(d);
   if (Object.keys(errors).length) return json(422, { ok: false, code: "invalid", errors });
 
-  if (!env.RESEND_API_KEY || !env.MAIL_FROM) return json(503, { ok: false, code: "not_configured" });
-
   const meta = {
     page: typeof body.page === "string" ? body.page.slice(0, 200) : "",
     siteLang: body.siteLang === "en" ? "en" : "fr",
     date: new Date().toLocaleString("fr-FR", { timeZone: "Europe/Paris" }) + " (heure de Paris)",
   };
   const mail = renderEmail(d, meta);
-
-  let res;
-  try {
-    res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        from: env.MAIL_FROM,
-        to: [env.MAIL_TO || DEFAULT_TO],
-        reply_to: d.email,
-        subject: mail.subject,
-        html: mail.html,
-        text: mail.text,
-      }),
-    });
-  } catch {
-    return json(502, { ok: false, code: "provider_unreachable" });
-  }
-  const out = await res.json().catch(() => ({}));
-  if (!res.ok || !out.id) return json(502, { ok: false, code: "provider_error" });
-  return json(200, { ok: true, id: out.id });
+  return deliver(env, {
+    mail,
+    replyTo: d.email,
+    lead: {
+      form: "inquiry", name: d.fullName, company: d.company, email: d.email, phone: d.phone,
+      services: DEPARTMENTS.filter(x => d.departments.includes(x.v)).map(x => x.fr).join(", "),
+      contactMethod: d.contactMethod, siteLang: meta.siteLang, page: meta.page, summary: summaryText(d, "fr"), data: d,
+    },
+  });
 }
 
 export function onRequest({ request }) {

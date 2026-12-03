@@ -71,13 +71,19 @@ Dès qu'un pixel est renseigné, le bandeau cookies apparaît automatiquement (T
 
 | Variable | Obligatoire | Exemple / rôle |
 |---|---|---|
-| `RESEND_API_KEY` | oui | Clé API Resend (`re_…`). **Ne jamais la mettre dans le code** |
-| `MAIL_FROM` | oui | `CDO Consulting <site@consulting-cdo.com>` — domaine vérifié dans Resend |
+| `RESEND_API_KEY` | non* | Clé API Resend (`re_…`). **Ne jamais la mettre dans le code** |
+| `MAIL_FROM` | non* | `CDO Consulting <site@consulting-cdo.com>` — domaine vérifié dans Resend |
 | `MAIL_TO` | non | Destinataire. Par défaut : `dhiaouni@consulting-cdo.com` |
 | `TURNSTILE_SECRET` | non | Clé secrète Turnstile (si `turnstileSiteKey` est renseignée) |
 | `ALLOWED_ORIGINS` | non | Par défaut : même origine uniquement. Sinon liste, ex. `https://consulting-cdo.com,https://www.consulting-cdo.com` |
+| `ACCESS_TEAM_DOMAIN` | pour /admin | Domaine d'équipe Cloudflare Access, ex. `https://cdo-consulting.cloudflareaccess.com` |
+| `ACCESS_AUD` | pour /admin | « Application Audience (AUD) Tag » de l'application Access |
+| `ADMIN_EMAILS` | non | Liste d'emails autorisés en plus de la règle Access, ex. `dhiaouni@consulting-cdo.com` |
+| `RETENTION_DAYS` | non | Durée de conservation des demandes en base. Par défaut `1095` (3 ans) |
 
-La fonction ne répond « succès » que si Resend a réellement accepté l'email (identifiant de message reçu).
+\* Il faut au moins l'un des deux : l'email (`RESEND_API_KEY` + `MAIL_FROM`) **ou** la base de données `DB` (créée automatiquement, voir section 5).
+
+La fonction ne répond « succès » que si la demande a réellement été enregistrée en base (D1) **ou** acceptée par Resend (identifiant de message reçu).
 Sinon le visiteur voit un message d'échec clair, ses réponses sont conservées et WhatsApp / email lui sont proposés.
 
 ## 5. Déploiement sur Cloudflare (Worker + fichiers statiques)
@@ -97,6 +103,19 @@ Le site est déployé comme **Cloudflare Worker avec fichiers statiques** (`cdo-
 5. Vérifier : envoyer une demande test depuis le site en production et contrôler sa réception.
 
 L'adresse temporaire `*.workers.dev` renvoie `X-Robots-Tag: noindex` pour ne pas être indexée.
+
+### Tableau de bord des demandes (`/admin/`)
+
+Chaque demande envoyée par les formulaires est enregistrée dans une base **Cloudflare D1** (`cdo-leads`, liaison `DB`), créée automatiquement au premier déploiement (juridiction UE demandée dans `wrangler.jsonc`) ; la table est créée par le Worker au premier usage. Le tableau de bord permet de rechercher, filtrer, changer le statut (Nouvelle, En cours, Client, Sans suite), ajouter une note interne, supprimer une demande et exporter en CSV. Une tâche quotidienne supprime les demandes sans mise à jour depuis `RETENTION_DAYS` jours (3 ans par défaut).
+
+L'accès est protégé par **Cloudflare Access** (gratuit jusqu'à 50 utilisateurs), et le Worker revérifie la signature du jeton. Tant que `ACCESS_TEAM_DOMAIN` et `ACCESS_AUD` ne sont pas définis, `/admin/` reste **fermé**. Mise en place :
+1. Cloudflare → *Zero Trust* (choisir un nom d'équipe, offre Free) → *Access → Applications → Add an application → Self-hosted*.
+2. Domaines : ajouter `cdo-consulting-website.dhiaouni-cdo.workers.dev` avec le chemin `admin`, puis la même chose avec le chemin `api/admin` (plus tard, idem pour `consulting-cdo.com`).
+3. Règle : *Allow* → *Emails* → votre adresse. Méthode de connexion : *One-time PIN* (code reçu par email).
+4. Copier l'**Application Audience (AUD) Tag** → variable `ACCESS_AUD` ; le domaine d'équipe (`https://<équipe>.cloudflareaccess.com`) → `ACCESS_TEAM_DOMAIN`. Facultatif : `ADMIN_EMAILS`.
+5. Ouvrir `https://…/admin/` : Cloudflare demande votre email, envoie un code, puis affiche le tableau de bord.
+
+En local (`npm run dev`), le tableau de bord est ouvert sans authentification sur `http://localhost:8788/admin/`, avec une base SQLite locale (`.wrangler/dev-leads.sqlite`).
 
 ### Mise en place de Resend (envoi des emails)
 1. Créer un compte sur resend.com, ajouter le domaine `consulting-cdo.com`.
@@ -127,7 +146,8 @@ Limites des offres gratuites : quotas journaliers (emails, requêtes), pas de su
 
 ## 8. Tests réalisés
 
-- `npm test` : 19 tests de la fonction email (1, 2, 3 et 4 départements, validation, anti-spam, origine, absence de clé → échec explicite, erreur fournisseur, JSON invalide, contenu WhatsApp) + vérification statique des 27 pages (liens, ancres, titres, descriptions, canonical, hreflang, Open Graph, contenu interdit comme les références client).
+- `npm test` : tests du formulaire de demande, du message rapide, du routage du Worker et du tableau de bord (enregistrement en base, règles de succès, jetons Access falsifiés/expirés/mauvaise audience refusés, CSRF, export CSV sans formules, suppression, purge automatique) — base D1 simulée avec SQLite.
+- Historique : 19 tests de la fonction email (1, 2, 3 et 4 départements, validation, anti-spam, origine, absence de clé → échec explicite, erreur fournisseur, JSON invalide, contenu WhatsApp) + vérification statique des 27 pages (liens, ancres, titres, descriptions, canonical, hreflang, Open Graph, contenu interdit comme les références client).
 - Navigateur : absence de débordement horizontal sur toutes les pages à 320, 375, 414, 768, 1024, 1280 et 1920 px ; parcours complet du formulaire sur mobile (validation, focus, défilement en haut de chaque étape sous l'en-tête, retour arrière, désélection/resélection d'un département sans perte, récapitulatif, message WhatsApp long, double clic sur Envoyer, écran de confirmation) ; menu mobile ; méga-menu ; consentement (aucun pixel avant accord).
 - **Non testé ici** : envoi réel via Resend (nécessite la clé et le domaine vérifié), Safari iOS / Android sur appareils physiques — à faire après la mise en ligne.
 

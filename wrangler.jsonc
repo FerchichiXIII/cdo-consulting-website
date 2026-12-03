@@ -1,7 +1,8 @@
 // Cloudflare Worker configuration — deployed automatically from GitHub (Workers Builds).
 // Static pages come from dist/ (built by `npm run build`); /api/* runs worker/index.js.
 // Secrets (Dashboard → Workers & Pages → cdo-consulting-website → Settings → Variables and Secrets):
-//   RESEND_API_KEY (secret), MAIL_FROM, MAIL_TO, TURNSTILE_SECRET (secret), ALLOWED_ORIGINS
+//   RESEND_API_KEY (secret), MAIL_FROM, MAIL_TO, TURNSTILE_SECRET (secret), ALLOWED_ORIGINS,
+//   ACCESS_TEAM_DOMAIN, ACCESS_AUD, ADMIN_EMAILS (admin dashboard), RETENTION_DAYS (default 1095)
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "cdo-consulting-website",
@@ -13,11 +14,18 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/admin", "/admin/*"]
   },
   // Per-IP limit on form submissions (5 per minute). Free on all Workers plans.
   "ratelimits": [
     { "name": "FORM_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
   ],
+  // Leads database for the admin dashboard. Created automatically (EU jurisdiction)
+  // on the first deploy; the "leads" table is created by the Worker on first use.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "cdo-leads", "jurisdiction": "eu" }
+  ],
+  // Daily at 03:17 UTC: delete leads not updated for RETENTION_DAYS (default 3 years).
+  "triggers": { "crons": ["17 3 * * *"] },
   "observability": { "enabled": true }
 }

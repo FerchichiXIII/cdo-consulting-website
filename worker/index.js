@@ -2,10 +2,14 @@
 // Cloudflare Worker entry point (the site is deployed as a Worker with static assets).
 // Static files in dist/ are served directly by Cloudflare; only /api/* reaches this
 // script (see "run_worker_first" in wrangler.jsonc), which runs the same handlers as
-// the Pages Functions in functions/api/.
+// the Pages Functions in functions/api/. /admin and /api/admin/* (dashboard, behind
+// Cloudflare Access) are handled by worker/admin.js. A daily scheduled job deletes
+// leads older than the retention period (shared/leads-store.js).
 // ---------------------------------------------------------------------------
 import * as inquiry from "../functions/api/inquiry.js";
 import * as contact from "../functions/api/contact.js";
+import { handleAdmin, isAdminPath } from "./admin.js";
+import { purgeOld } from "../shared/leads-store.js";
 
 const API = { "/api/inquiry": inquiry, "/api/contact": contact };
 
@@ -25,6 +29,14 @@ function withHeaders(res) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (isAdminPath(url.pathname)) {
+      try {
+        return await handleAdmin(request, env);
+      } catch (err) {
+        console.error("admin_error", url.pathname, err && err.message);
+        return new Response(JSON.stringify({ ok: false, code: "server_error" }), { status: 500, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" } });
+      }
+    }
     const mod = API[url.pathname];
     if (mod) {
       try {
@@ -39,5 +51,12 @@ export default {
       return withHeaders(new Response(JSON.stringify({ ok: false, code: "not_found" }), { status: 404, headers: { "content-type": "application/json; charset=utf-8" } }));
     }
     return env.ASSETS.fetch(request);
+  },
+
+  // Daily retention job (cron in wrangler.jsonc).
+  async scheduled(event, env, ctx) {
+    if (!env.DB) return;
+    const removed = await purgeOld(env.DB, env.RETENTION_DAYS);
+    console.log("leads_purged", removed);
   },
 };

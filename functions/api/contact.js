@@ -4,21 +4,16 @@
 // (The "WhatsApp" option never reaches the server: the browser opens a
 // prefilled WhatsApp message that the visitor sends themselves.)
 // Same environment variables and protections as /api/inquiry:
-//   RESEND_API_KEY, MAIL_FROM (required) · MAIL_TO, TURNSTILE_SECRET, ALLOWED_ORIGINS (optional)
-// The endpoint NEVER reports success unless Resend accepted the message.
+//   RESEND_API_KEY, MAIL_FROM, MAIL_TO, TURNSTILE_SECRET, ALLOWED_ORIGINS — plus the DB (D1) binding.
+// The endpoint NEVER reports success unless Resend accepted the message or D1 stored it.
 // ---------------------------------------------------------------------------
 import { validateContact, contactText, servicesLabel, CONTACT_FIELDS } from "../../shared/contact-schema.js";
 import { originAllowed, rateLimited } from "../../shared/request-guard.js";
+import { deliver, json } from "../../shared/deliver.js";
 
-const DEFAULT_TO = "dhiaouni@consulting-cdo.com";
 const MAX_BODY = 20_000;
 const MIN_FILL_MS = 3_000;
 
-const json = (status, body) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
-  });
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clean = s => String(s).replace(/[\r\n]+/g, " ").slice(0, 120);
@@ -92,28 +87,19 @@ export async function onRequestPost({ request, env }) {
   // Only the email option is sent from the server.
   if (d.contactMethod !== "email") return json(422, { ok: false, code: "invalid", errors: { contactMethod: "option" } });
 
-  if (!env.RESEND_API_KEY || !env.MAIL_FROM) return json(503, { ok: false, code: "not_configured" });
-
   const meta = {
     page: typeof body.page === "string" ? body.page.slice(0, 200) : "",
     siteLang: body.siteLang === "en" ? "en" : "fr",
     date: new Date().toLocaleString("fr-FR", { timeZone: "Europe/Paris" }) + " (heure de Paris)",
   };
-  const mail = renderContactEmail(d, meta);
-
-  let res;
-  try {
-    res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: env.MAIL_FROM, to: [env.MAIL_TO || DEFAULT_TO], reply_to: d.email, subject: mail.subject, html: mail.html, text: mail.text }),
-    });
-  } catch {
-    return json(502, { ok: false, code: "provider_unreachable" });
-  }
-  const out = await res.json().catch(() => ({}));
-  if (!res.ok || !out.id) return json(502, { ok: false, code: "provider_error" });
-  return json(200, { ok: true, id: out.id });
+  return deliver(env, {
+    mail: renderContactEmail(d, meta),
+    replyTo: d.email,
+    lead: {
+      form: "contact", name: `${d.firstName} ${d.lastName}`, email: d.email, services: servicesLabel(d.services, "fr"),
+      contactMethod: d.contactMethod, siteLang: meta.siteLang, page: meta.page, summary: contactText(d, "fr"), data: d,
+    },
+  });
 }
 
 export function onRequest({ request }) {
