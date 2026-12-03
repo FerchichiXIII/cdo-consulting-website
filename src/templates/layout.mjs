@@ -265,9 +265,9 @@ ${alt.fr ? `<link rel="alternate" hreflang="fr" href="${abs(alt.fr)}">
 <link rel="alternate" hreflang="x-default" href="${abs(alt.fr)}">` : ""}
 <meta name="theme-color" content="#10243A">
 <meta name="format-detection" content="telephone=no">
-<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon.ico" sizes="32x32">
-<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="icon" href="/assets/img/favicon.svg?v=${p.v}" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico?v=${p.v}" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=${p.v}">
 <link rel="manifest" href="/site.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CDO Consulting">
