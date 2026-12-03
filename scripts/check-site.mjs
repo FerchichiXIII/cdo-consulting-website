@@ -1,4 +1,4 @@
-// Static checks on dist/: internal links & anchors, metadata, hreflang, forbidden content.
+// Static checks on dist/: internal links & anchors, metadata (incl. title/description length), hreflang, forbidden content.
 import { readFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,12 @@ for (const [path, html] of Object.entries(pages)) {
   if (path !== "/404.html") need.forEach(re => { if (!re.test(html)) problems.push(`${path}: missing ${re}`); });
   if (path !== "/404.html" && !/hreflang="en"/.test(html)) problems.push(`${path}: missing hreflang`);
   if ((html.match(/<h1[ >]/g) || []).length > 1) problems.push(`${path}: more than one h1`);
+  // Search-result lengths: Google shows about 60 characters of a title and 155–160 of a description.
+  const unesc = t => t.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  const title = unesc((html.match(/<title>([^<]*)<\/title>/) || [])[1] || "");
+  const desc = unesc((html.match(/<meta name="description" content="([^"]*)"/) || [])[1] || "");
+  if (title.length > 60) problems.push(`${path}: title too long (${title.length} > 60)`);
+  if (desc.length > 160) problems.push(`${path}: description too long (${desc.length} > 160)`);
   for (const re of FORBIDDEN) if (re.test(html.replace(/<script type="application\/ld\+json">.*?<\/script>/gs, ""))) problems.push(`${path}: forbidden content ${re}`);
   const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
   for (const m of html.matchAll(/\shref="([^"]+)"/g)) {

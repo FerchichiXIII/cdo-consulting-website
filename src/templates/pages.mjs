@@ -313,8 +313,8 @@ ${(() => {
 ${ctaBand(lang, { id: "home" })}`;
   return page(lang, {
     key: "home", v, path: url("home", lang), alt: ROUTES.home, navKey: "home", bodyClass: "is-home",
-    title: fr ? "CDO Consulting — Externalisation comptable, paie et contrôle de gestion pour la France" : "CDO Consulting — Outsourced accounting, payroll and management control for France",
-    description: fr ? "Partenaire opérationnel des TPE, PME et cabinets d’expertise comptable français : production comptable, paie, finance et contrôle de gestion, consulting. Équipes dédiées depuis la Tunisie." : "Operational partner for French SMEs and accounting firms: accounting production, payroll, finance and management control, consulting. Dedicated teams from Tunisia.",
+    title: fr ? "Comptabilité, paie et contrôle de gestion | CDO Consulting" : "Accounting, payroll & management control | CDO Consulting",
+    description: fr ? "Comptabilité, paie, contrôle de gestion et conseil pour TPE, PME et cabinets français. Équipes dédiées en Tunisie, alignées sur l’horaire français." : "Accounting, payroll, management control and consulting for French SMEs and accounting firms. Dedicated teams in Tunisia, aligned with French hours.",
     ld: [orgLd(lang), { "@context": "https://schema.org", "@type": "WebSite", name: "CDO Consulting", url: abs(url("home", lang)), inLanguage: lang }, faqLd(lang, HOME_FAQ)],
     body,
   });
@@ -374,8 +374,8 @@ export function servicesPage(lang, v) {
 ${ctaBand(lang, { id: "services" })}`;
   return page(lang, {
     key: "services", v, path: url("services", lang), alt: ROUTES.services, navKey: "services",
-    title: fr ? "Nos services — Comptabilité, paie, contrôle de gestion et consulting | CDO Consulting" : "Our services — Accounting, payroll, management control and consulting | CDO Consulting",
-    description: fr ? "Externalisation comptable, assistance à la paie, contrôle de gestion et consulting financier pour entreprises et cabinets français. Quatre départements, une seule signature." : "Outsourced accounting, payroll support, management control and financial consulting for French businesses and firms. Four departments, one signature.",
+    title: fr ? "Nos services : comptabilité, paie, finance | CDO Consulting" : "Our services: accounting, payroll, finance | CDO Consulting",
+    description: fr ? "Externalisation comptable, paie, contrôle de gestion et consulting financier pour entreprises et cabinets français. Quatre départements, une signature." : "Outsourced accounting, payroll support, management control and financial consulting for French businesses and firms. Four departments, one signature.",
     ld: [breadcrumbLd(lang, crumbs)],
     body,
   });
@@ -702,7 +702,7 @@ ${ctaBand(lang, { id: "firm" })}`;
   return page(lang, {
     key: "firm", v, path: url("firm", lang), alt: ROUTES.firm, navKey: "firm",
     title: fr ? "Le cabinet et l’équipe dédiée — CDO Consulting" : "The firm and the dedicated team — CDO Consulting",
-    description: fr ? "CDO Consulting : quatre départements, un senior et un contrôleur par département, une validation finale de l’expert financier. Équipe basée en Tunisie, alignée sur l’horaire français." : "CDO Consulting: four departments, a senior and a controller per department, final sign-off by the financial expert. Team based in Tunisia, aligned with French hours.",
+    description: fr ? "Quatre départements, un senior et un contrôleur par département, validation finale par l’expert financier. Équipe en Tunisie, à l’horaire français." : "Four departments, a senior and a controller in each, final sign-off by the financial expert. Team based in Tunisia, aligned with French hours.",
     ld: [breadcrumbLd(lang, crumbs), orgLd(lang)],
     body,
   });
@@ -799,7 +799,7 @@ ${ctaBand(lang, { id: "quality" })}`;
   return page(lang, {
     key: "quality", v, path: url("quality", lang), alt: ROUTES.quality, navKey: "quality",
     title: fr ? "Qualité, contrôle et confidentialité — CDO Consulting" : "Quality, control and confidentiality — CDO Consulting",
-    description: fr ? "Production, revue, supervision de l’expert financier, validation client : le circuit de contrôle de CDO Consulting. Accès contrôlés, traçabilité et transparence sur le traitement des données." : "Production, review, supervision by the financial expert, client approval: CDO Consulting’s control circuit. Controlled access, traceability and transparency on data processing.",
+    description: fr ? "Production, revue, supervision de l’expert financier, validation client : notre circuit de contrôle. Accès contrôlés, traçabilité, transparence." : "Production, review, supervision by the financial expert, client approval: our control circuit. Controlled access, traceability, transparency.",
     ld: [breadcrumbLd(lang, crumbs)],
     body,
   });
@@ -852,7 +852,7 @@ export function requestPage(lang, v) {
 </section>`;
   return page(lang, {
     key: "request", v, path: url("request", lang), alt: ROUTES.request, navKey: "request", formPage: true, bodyClass: "is-request",
-    title: fr ? "Demande d’accompagnement — Étude personnalisée | CDO Consulting" : "Support request — Tailored proposal | CDO Consulting",
+    title: fr ? "Demande d’accompagnement | CDO Consulting" : "Request a tailored proposal | CDO Consulting",
     description: fr ? "Décrivez votre besoin en comptabilité, paie, finance ou consulting. Dhia Ouni étudie personnellement chaque demande et prépare une proposition adaptée." : "Describe your accounting, payroll, finance or consulting needs. Dhia Ouni personally reviews every request and prepares a suitable proposal.",
     ld: [breadcrumbLd(lang, crumbs)],
     body,
