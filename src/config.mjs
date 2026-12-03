@@ -8,7 +8,7 @@
 export const config = {
   siteUrl: "https://consulting-cdo.com",
   brand: "CDO Consulting",
-  legalName: "Cabinet Dhia Ouni De Consulting",
+  legalName: "CDO Consulting",
 
   contact: {
     email: "dhiaouni@consulting-cdo.com",

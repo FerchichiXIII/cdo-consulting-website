@@ -177,7 +177,7 @@ function footer(lang) {
     </div>
   </div>
   <div class="container site-footer__bottom">
-    <p>© ${year} CDO Consulting — ${config.legalName}. ${t(UI.rights)}</p>
+    <p>© ${year} ${config.legalName}. ${t(UI.rights)}</p>
     <p class="site-footer__scope">${t(UI.scopeLine)}</p>
     <ul class="site-footer__legal">
       <li><a href="${url("legal", lang)}">${t(UI.legal)}</a></li>

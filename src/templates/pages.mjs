@@ -36,7 +36,7 @@ const PERSON = { "@type": "Person", name: "Dhia Ouni", jobTitle: "Expert financi
 function orgLd(lang) {
   return {
     "@context": "https://schema.org", "@type": "ProfessionalService", "@id": abs("/#organization"),
-    name: "CDO Consulting", legalName: config.legalName, url: abs(url("home", lang)), logo: abs("/assets/img/logo.svg"), image: abs(`/assets/img/og-${lang}.png`),
+    name: "CDO Consulting", legalName: config.legalName, url: abs(url("home", lang)), logo: abs("/assets/img/icon-512.png"), image: abs(`/assets/img/og-${lang}.png`),
     email: config.contact.email, telephone: config.contact.phoneE164,
     address: { "@type": "PostalAddress", addressLocality: config.contact.address.locality, addressRegion: config.contact.address.region, addressCountry: config.contact.address.countryCode },
     areaServed: [{ "@type": "Country", name: "France" }], availableLanguage: ["fr", "en"], employee: PERSON,
@@ -132,7 +132,7 @@ const HOME_FAQ = [
   [L("Comment sont établis les honoraires ?", "How are fees set?"),
    L("Chaque proposition est personnalisée : elle dépend des départements choisis, du volume, de la complexité et de la fréquence. Après étude de votre demande, Dhia Ouni vous recontacte pour préparer une proposition commerciale adaptée. Aucun tarif automatique n’est affiché sur ce site.", "Every proposal is tailored: it depends on the departments chosen, volume, complexity and frequency. After reviewing your request, Dhia Ouni contacts you to prepare a suitable commercial proposal. No automatic pricing is shown on this site.")],
   [L("Comment mes données sont-elles protégées ?", "How is my data protected?"),
-   L("Accès limités aux personnes affectées à votre mission, échanges par des canaux convenus, documents organisés et traçables, engagement de confidentialité. Les transferts de données personnelles depuis l’Union européenne vers la Tunisie sont encadrés par des garanties appropriées, décrites dans notre politique de confidentialité.", "Access limited to the people assigned to your engagement, agreed exchange channels, organised and traceable documents, confidentiality commitment. Transfers of personal data from the European Union to Tunisia are covered by appropriate safeguards, described in our privacy policy.")],
+   L("Accès limités aux personnes affectées à votre mission, échanges par des canaux convenus, documents organisés et traçables, engagement de confidentialité. Le traitement de vos données depuis la Tunisie est expliqué dans notre politique de confidentialité.", "Access limited to the people assigned to your engagement, agreed exchange channels, organised and traceable documents, confidentiality commitment. How your data is processed from Tunisia is explained in our privacy policy.")],
 ];
 
 // =============================================================================
@@ -626,7 +626,7 @@ export function firmPage(lang, v) {
     <div class="hero__page-grid">
       <div><p class="eyebrow eyebrow--gold">${fr ? "Le cabinet" : "The firm"}</p>
       <h1 id="page-title">${fr ? "Une signature unique, une équipe dédiée" : "One signature, a dedicated team"}</h1>
-      <p class="hero__lead">${fr ? "CDO Consulting — Cabinet Dhia Ouni De Consulting — réunit comptabilité, paie, finance et conseil sous une même signature, pour accompagner les entreprises françaises depuis la Tunisie." : "CDO Consulting — Cabinet Dhia Ouni De Consulting — brings accounting, payroll, finance and consulting together under one signature, supporting French businesses from Tunisia."}</p></div>
+      <p class="hero__lead">${fr ? "CDO Consulting réunit comptabilité, paie, finance et conseil sous une même signature, pour accompagner les entreprises françaises depuis la Tunisie." : "CDO Consulting brings accounting, payroll, finance and consulting together under one signature, supporting French businesses from Tunisia."}</p></div>
       <ul class="hero__facts">
         <li><strong>4</strong><span>${fr ? "départements" : "departments"}</span></li>
         <li><strong>2</strong><span>${fr ? "rôles par département : senior et contrôleur" : "roles per department: senior and controller"}</span></li>
@@ -702,7 +702,7 @@ ${ctaBand(lang, { id: "firm" })}`;
   return page(lang, {
     key: "firm", v, path: url("firm", lang), alt: ROUTES.firm, navKey: "firm",
     title: fr ? "Le cabinet et l’équipe dédiée — CDO Consulting" : "The firm and the dedicated team — CDO Consulting",
-    description: fr ? "CDO Consulting (Cabinet Dhia Ouni De Consulting) : quatre départements, un senior et un contrôleur par département, une validation finale de l’expert financier. Équipe basée en Tunisie, alignée sur l’horaire français." : "CDO Consulting (Cabinet Dhia Ouni De Consulting): four departments, a senior and a controller per department, final sign-off by the financial expert. Team based in Tunisia, aligned with French hours.",
+    description: fr ? "CDO Consulting : quatre départements, un senior et un contrôleur par département, une validation finale de l’expert financier. Équipe basée en Tunisie, alignée sur l’horaire français." : "CDO Consulting: four departments, a senior and a controller per department, final sign-off by the financial expert. Team based in Tunisia, aligned with French hours.",
     ld: [breadcrumbLd(lang, crumbs), orgLd(lang)],
     body,
   });
@@ -785,7 +785,7 @@ export function qualityPage(lang, v) {
   <div class="container split split--intro">
     <div>
       ${sectionHead("RGPD", fr ? "Données personnelles et transferts internationaux" : "Personal data and international transfers", "", "", "gdpr")}
-      <p class="lead-p">${fr ? "Notre équipe est basée en Tunisie et traite vos données personnelles dans le strict respect du RGPD. Chaque transfert de données issues de l’Union européenne est encadré par des garanties appropriées au sens de l’article 46 du RGPD, en particulier les clauses contractuelles types adoptées par la Commission européenne, complétées si nécessaire de mesures de sécurité supplémentaires." : "Our team is based in Tunisia and processes your personal data in strict compliance with the GDPR. Every transfer of data from the European Union is covered by appropriate safeguards under Article 46 GDPR, in particular the standard contractual clauses adopted by the European Commission, supplemented with additional security measures where necessary."}</p>
+      <p class="lead-p">${fr ? "Notre équipe est basée en Tunisie : si vous nous écrivez depuis la France ou un autre pays de l’Union européenne, vos données sont reçues et traitées depuis la Tunisie, hors de l’Union européenne. Notre politique de confidentialité explique ce traitement, nos prestataires techniques et vos droits ; vous pouvez aussi nous interroger sur les garanties applicables à ces transferts." : "Our team is based in Tunisia: if you write to us from France or another EU country, your data is received and processed from Tunisia, outside the European Union. Our privacy policy explains this processing, our technical providers and your rights; you can also ask us about the safeguards applicable to these transfers."}</p>
       <p class="lead-p">${fr ? "Nous appliquons le principe de minimisation : nous demandons uniquement les informations utiles à la mission, et chaque accès est encadré dans le temps et dans son périmètre." : "We apply data minimisation: we request only the information the engagement requires, and every access is defined in time and scope."}</p>
     </div>
     <aside class="aside-card aside-card--note reveal">
@@ -799,7 +799,7 @@ ${ctaBand(lang, { id: "quality" })}`;
   return page(lang, {
     key: "quality", v, path: url("quality", lang), alt: ROUTES.quality, navKey: "quality",
     title: fr ? "Qualité, contrôle et confidentialité — CDO Consulting" : "Quality, control and confidentiality — CDO Consulting",
-    description: fr ? "Production, revue, supervision de l’expert financier, validation client : le circuit de contrôle de CDO Consulting. Accès contrôlés, traçabilité, RGPD et transferts de données encadrés." : "Production, review, supervision by the financial expert, client approval: CDO Consulting’s control circuit. Controlled access, traceability, GDPR and safeguarded data transfers.",
+    description: fr ? "Production, revue, supervision de l’expert financier, validation client : le circuit de contrôle de CDO Consulting. Accès contrôlés, traçabilité et transparence sur le traitement des données." : "Production, review, supervision by the financial expert, client approval: CDO Consulting’s control circuit. Controlled access, traceability and transparency on data processing.",
     ld: [breadcrumbLd(lang, crumbs)],
     body,
   });
@@ -984,33 +984,33 @@ function legalShell(lang, v, key, title, desc, sections, opts = {}) {
 export function legalPage(lang, v) {
   const fr = lang === "fr"; const c = config.contact;
   const S = fr ? [
-    ["Éditeur du site", `<p>Le site <strong>consulting-cdo.com</strong> est édité par <strong>${config.legalName}</strong> (« CDO Consulting »).</p>
-      <ul><li>Forme juridique : ${PH("à compléter")}</li><li>Capital social : ${PH("à compléter, le cas échéant")}</li><li>Siège : La Nouvelle Soukra, Ariana, Tunisie — adresse complète : ${PH("à compléter")}</li>
-      <li>Identifiant unique / registre national des entreprises (RNE) : ${PH("à compléter")}</li><li>Matricule fiscal : ${PH("à compléter")}</li>
-      <li>Email : <a href="mailto:${c.email}">${c.email}</a></li><li>Téléphone : ${c.phoneDisplay}</li></ul>`],
+    ["Éditeur du site", `<p>Le site <strong>consulting-cdo.com</strong> est édité par <strong>${LEGAL_ENTITY.name}</strong>.</p>
+      <ul><li>Forme juridique : ${LEGAL_ENTITY.formFr}</li><li>Capital social : ${LEGAL_ENTITY.capital}</li><li>Siège social : ${LEGAL_ENTITY.addressFr}</li>
+      <li>Matricule fiscal : ${LEGAL_ENTITY.taxId}</li>
+      <li>Email : <a href="mailto:${c.email}">${c.email}</a></li><li>Téléphone et WhatsApp : ${c.phoneDisplay}</li></ul>`],
     ["Directeur de la publication", `<p>Dhia Ouni, expert financier (gérant).</p>`],
-    ["Hébergement", `<p>Le site est hébergé par Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis — <a href="https://www.cloudflare.com" target="_blank" rel="noopener noreferrer">cloudflare.com</a>. ${PH("à confirmer selon l’hébergement retenu")}</p>`],
+    ["Hébergement", `<p>Le site est hébergé par Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis — <a href="https://www.cloudflare.com" target="_blank" rel="noopener noreferrer">cloudflare.com</a> (service Cloudflare Workers).</p>`],
     ["Nature de l’activité", `<p>CDO Consulting est un prestataire de services d’externalisation et de support opérationnel en comptabilité, paie, finance et conseil. CDO Consulting n’est pas une société d’expertise comptable inscrite au tableau de l’Ordre des experts-comptables en France et ne réalise pas les missions réservées aux professions réglementées françaises. Lorsque la réglementation l’exige, la validation finale et la responsabilité professionnelle relèvent du client ou du professionnel habilité qu’il a désigné.</p>`],
     ["Propriété intellectuelle", `<p>L’ensemble des contenus du site (textes, logo, illustrations, mise en page) est la propriété de CDO Consulting, sauf mention contraire. Toute reproduction sans autorisation préalable est interdite.</p>`],
     ["Responsabilité", `<p>Les informations publiées sur ce site sont fournies à titre général et ne constituent pas un conseil personnalisé. CDO Consulting s’efforce d’en assurer l’exactitude mais ne peut garantir l’absence d’erreurs.</p>`],
     ["Données personnelles et cookies", `<p>Voir la <a href="${url("privacy", lang)}">politique de confidentialité</a> et la <a href="${url("cookies", lang)}">politique de cookies</a>.</p>`],
-    ["Droit applicable", `<p>${PH("Droit applicable et juridiction compétente à confirmer avec votre conseil juridique.")}</p>`],
+    ["Droit applicable", `<p>Le présent site et les présentes mentions légales sont soumis au droit tunisien. Tout litige relatif à leur interprétation ou à leur exécution relève des tribunaux tunisiens compétents, sous réserve des dispositions impératives applicables, notamment celles qui protègent les consommateurs dans leur pays de résidence.</p>`],
     ...(PHOTO_CREDITS.length ? [["Crédits photographiques", `<p>Photographies publiées sous la licence Unsplash (unsplash.com/license) :</p><ul>${PHOTO_CREDITS.map(c => `<li>${esc(c.subject.fr)} — ${esc(c.author)}, Unsplash</li>`).join("")}</ul>`]] : []),
   ] : [
-    ["Publisher", `<p>The website <strong>consulting-cdo.com</strong> is published by <strong>${config.legalName}</strong> (“CDO Consulting”).</p>
-      <ul><li>Legal form: ${PH("to complete")}</li><li>Share capital: ${PH("to complete, if applicable")}</li><li>Registered office: La Nouvelle Soukra, Ariana, Tunisia — full address: ${PH("to complete")}</li>
-      <li>Company registration (RNE) number: ${PH("to complete")}</li><li>Tax identification number: ${PH("to complete")}</li>
-      <li>Email: <a href="mailto:${c.email}">${c.email}</a></li><li>Phone: ${c.phoneDisplay}</li></ul>`],
+    ["Publisher", `<p>The website <strong>consulting-cdo.com</strong> is published by <strong>${LEGAL_ENTITY.name}</strong>.</p>
+      <ul><li>Legal form: ${LEGAL_ENTITY.formEn}</li><li>Share capital: ${LEGAL_ENTITY.capital}</li><li>Registered office: ${LEGAL_ENTITY.addressEn}</li>
+      <li>Tax identification number (matricule fiscal): ${LEGAL_ENTITY.taxId}</li>
+      <li>Email: <a href="mailto:${c.email}">${c.email}</a></li><li>Phone and WhatsApp: ${c.phoneDisplay}</li></ul>`],
     ["Publication director", `<p>Dhia Ouni, financial expert (managing director).</p>`],
-    ["Hosting", `<p>The website is hosted by Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA — <a href="https://www.cloudflare.com" target="_blank" rel="noopener noreferrer">cloudflare.com</a>. ${PH("to confirm depending on the hosting chosen")}</p>`],
+    ["Hosting", `<p>The website is hosted by Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA — <a href="https://www.cloudflare.com" target="_blank" rel="noopener noreferrer">cloudflare.com</a> (Cloudflare Workers service).</p>`],
     ["Nature of the business", `<p>CDO Consulting provides outsourcing and operational support services in accounting, payroll, finance and consulting. CDO Consulting is not a chartered accounting firm registered with the French Ordre des experts-comptables and does not perform engagements reserved to French regulated professions. Where regulations require it, final validation and professional responsibility rest with the client or the authorised professional it has appointed.</p>`],
     ["Intellectual property", `<p>All content on this site (text, logo, illustrations, layout) is the property of CDO Consulting unless stated otherwise. Any reproduction without prior permission is prohibited.</p>`],
     ["Liability", `<p>Information on this site is provided for general purposes and does not constitute personalised advice. CDO Consulting strives for accuracy but cannot guarantee the absence of errors.</p>`],
     ["Personal data and cookies", `<p>See the <a href="${url("privacy", lang)}">privacy policy</a> and the <a href="${url("cookies", lang)}">cookie policy</a>.</p>`],
-    ["Governing law", `<p>${PH("Governing law and competent jurisdiction to be confirmed with your legal adviser.")}</p>`],
+    ["Governing law", `<p>This website and this legal notice are governed by Tunisian law. Any dispute relating to their interpretation or performance falls within the jurisdiction of the competent Tunisian courts, subject to applicable mandatory provisions, in particular those protecting consumers in their country of residence.</p>`],
     ...(PHOTO_CREDITS.length ? [["Photo credits", `<p>Photographs published under the Unsplash License (unsplash.com/license):</p><ul>${PHOTO_CREDITS.map(c => `<li>${esc(c.subject.en)} — ${esc(c.author)}, Unsplash</li>`).join("")}</ul>`]] : []),
   ];
-  return legalShell(lang, v, "legal", fr ? "Mentions légales" : "Legal notice", fr ? "Mentions légales du site CDO Consulting : éditeur, directeur de la publication, hébergement et nature de l’activité." : "Legal notice for the CDO Consulting website: publisher, publication director, hosting and nature of the business.", S);
+  return legalShell(lang, v, "legal", fr ? "Mentions légales" : "Legal notice", fr ? "Mentions légales du site CDO Consulting : éditeur, directeur de la publication, hébergement et nature de l’activité." : "Legal notice for the CDO Consulting website: publisher, publication director, hosting and nature of the business.", S, { updated: fr ? "3 décembre 2026" : "3 December 2026" });
 }
 
 // Privacy policy. Every statement below must match the actual implementation:
@@ -1316,11 +1316,11 @@ export function cookiesPage(lang, v) {
     ? (pixels
       ? `<p>Aucun traceur publicitaire n’est déposé tant que vous ne l’avez pas accepté : un bandeau vous permet de tout accepter, tout refuser ou personnaliser votre choix.</p>`
       : `<p>Le site utilise uniquement les deux éléments ci-dessus, strictement nécessaires et stockés dans votre navigateur : il ne dépose lui-même aucun cookie et n’utilise aucun outil de mesure d’audience ni de publicité. C’est pourquoi aucun bandeau de consentement ne s’affiche. Si de tels outils étaient ajoutés, ils ne seraient activés qu’après votre accord, recueilli par un bandeau, et cette page serait mise à jour.</p>`)
-      + `<p>${PH("À vérifier après la mise en ligne : cookies techniques éventuellement ajoutés par Cloudflare selon les réglages du compte.")}</p>`
+      + `<p>Notre hébergeur, Cloudflare, peut déposer ponctuellement un cookie technique de sécurité (par exemple <code>__cf_bm</code>, durée 30 minutes) lorsqu’il doit distinguer un visiteur d’un robot. Ce cookie est strictement nécessaire à la protection du site et ne sert ni à la mesure d’audience ni à la publicité.</p>`
     : (pixels
       ? `<p>No advertising tracker is set until you have accepted it: a banner lets you accept all, reject all or customise your choice.</p>`
       : `<p>The site only uses the two items above, which are strictly necessary and stored in your browser: it sets no cookies of its own and uses no audience measurement or advertising tool. That is why no consent banner is displayed. If such tools were added, they would only be activated after your agreement, collected through a banner, and this page would be updated.</p>`)
-      + `<p>${PH("To check after launch: any technical cookies Cloudflare may add depending on account settings.")}</p>`;
+      + `<p>Our host, Cloudflare, may occasionally set a technical security cookie (for example <code>__cf_bm</code>, 30-minute duration) when it needs to tell a visitor apart from a bot. This cookie is strictly necessary to protect the site and is used neither for audience measurement nor for advertising.</p>`;
   const S = fr ? [
     ["Qu’est-ce qu’un cookie ?", `<p>Un cookie (ou traceur) est une information déposée ou lue sur votre terminal lors de la consultation d’un site. Certains sont nécessaires au fonctionnement du site ; les autres ne peuvent être utilisés qu’avec votre consentement.</p>`],
     ["Traceurs utilisés", table + after],
@@ -1332,7 +1332,7 @@ export function cookiesPage(lang, v) {
     ["Managing your choices", `<p>You can view and change your choices at any time: <button type="button" class="linklike" data-consent-open>open cookie preferences</button>. Your choice is kept in your browser for 182 days and then asked again.</p>`],
     ["Third-party content", `<p>Share buttons (Facebook, LinkedIn, WhatsApp) and WhatsApp links are plain links: they load no third-party script until you click. The site uses no fonts, maps or videos hosted by third parties.</p>`],
   ];
-  return legalShell(lang, v, "cookies", fr ? "Politique de cookies" : "Cookie policy", fr ? "Cookies et traceurs utilisés sur consulting-cdo.com et gestion de votre consentement." : "Cookies and trackers used on consulting-cdo.com and how to manage your consent.", S);
+  return legalShell(lang, v, "cookies", fr ? "Politique de cookies" : "Cookie policy", fr ? "Cookies et traceurs utilisés sur consulting-cdo.com et gestion de votre consentement." : "Cookies and trackers used on consulting-cdo.com and how to manage your consent.", S, { updated: fr ? "3 décembre 2026" : "3 December 2026" });
 }
 
 // =============================================================================
