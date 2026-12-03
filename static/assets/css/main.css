@@ -1133,3 +1133,9 @@ fieldset.field { border: 0; margin: 0; padding: 0; }
   .ticker__list { flex-wrap: wrap; justify-content: center; row-gap: 8px; }
   .is-tilt:hover { transform: none; }
 }
+
+/* brand logo (wider monogram + wordmark) */
+.nav__link { white-space: nowrap; }
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .logo-svg, .is-scrolled .logo-svg { height: 34px; }
+}

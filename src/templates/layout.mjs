@@ -49,17 +49,20 @@ const svcNameShort = { compta: L("Comptabilité & Fiscalité", "Accounting & Tax
 export { svcNameShort };
 
 // ---------------------------------------------------------------- logo
+let logoN = 0;
 export function logo(variant = "light") {
-  const text = variant === "light" ? "#FFFFFF" : "#10243A";
-  const sub = variant === "light" ? "#C9D2E3" : "#657487";
-  return `<svg class="logo-svg" viewBox="0 0 210 48" role="img" aria-label="CDO Consulting" xmlns="http://www.w3.org/2000/svg">
-  <rect x="1" y="1" width="46" height="46" rx="10" fill="${variant === "light" ? "rgba(255,255,255,.04)" : "#10243A"}" stroke="#C7A66A" stroke-width="1.5"/>
-  <path d="M18.6 18.6a7.2 7.2 0 1 0 0 10.8" fill="none" stroke="#C7A66A" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M21.6 16.8h2.6a7.2 7.2 0 0 1 0 14.4h-2.6z" fill="none" stroke="${variant === "light" ? "#FFFFFF" : "#FFFFFF"}" stroke-width="2.4" stroke-linejoin="round"/>
-  <circle cx="38" cy="24" r="4.4" fill="none" stroke="#C7A66A" stroke-width="2.4"/>
-  <text x="57" y="24" font-family="Cambria, Georgia, 'Times New Roman', serif" font-size="21" font-weight="700" letter-spacing="2" fill="${text}">CDO</text>
-  <text x="58" y="42" font-family="-apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="9.6" letter-spacing="3.2" fill="${sub}">CONSULTING</text>
-  <rect x="58" y="29.5" width="22" height="1.4" fill="#C7A66A"/>
+  // Brand logo: interlocking "CDO" monogram (gold → cream), gold divider, "CDO" wordmark and "CONSULTING".
+  const id = `cdo-g${++logoN}`;
+  const word = variant === "light" ? "#F6EFCF" : "#10243A";
+  const ring = variant === "light" ? "#F3E6B3" : "#B8933A";
+  return `<svg class="logo-svg" viewBox="0 0 540 100" role="img" aria-label="CDO Consulting" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="95" y1="0" x2="180" y2="0"><stop offset="0" stop-color="#C9A23C"/><stop offset=".55" stop-color="#D9BE6A"/><stop offset="1" stop-color="${ring}"/></linearGradient></defs>
+  <path d="M74.3 26.2A37 37 0 1 0 74.3 73.8" fill="none" stroke="#C9A23C" stroke-width="14"/>
+  <circle cx="202" cy="50" r="37" fill="none" stroke="${ring}" stroke-width="14"/>
+  <path d="M95 13H140A37 37 0 0 1 140 87H95Z" fill="none" stroke="url(#${id})" stroke-width="14" stroke-linejoin="miter"/>
+  <rect x="283" y="6" width="2.4" height="88" fill="#C9A23C"/>
+  <text x="316" y="64" textLength="212" lengthAdjust="spacingAndGlyphs" font-family="Cambria, Georgia, 'Times New Roman', serif" font-size="64" font-weight="700" fill="${word}">CDO</text>
+  <text x="318" y="93" textLength="210" lengthAdjust="spacing" font-family="-apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="19" font-weight="600" fill="#C9A23C">CONSULTING</text>
 </svg>`;
 }
 
