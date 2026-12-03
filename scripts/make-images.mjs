@@ -1,4 +1,5 @@
-// Renders the raster brand assets (Open Graph images, touch icons, favicon.ico) with headless Chrome.
+// Renders the Open Graph images with headless Chrome.
+// Favicons/touch icons come from the official logo artwork and are not regenerated here.
 // Usage: npm run images   (requires Google Chrome; set CHROME=/path/to/chrome if needed)
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
@@ -12,7 +13,6 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT = join(ROOT, "static/assets/img");
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const tmp = mkdtempSync(join(tmpdir(), "cdo-img-"));
-const fav = readFileSync(join(OUT, "favicon.svg"), "utf8");
 
 function shot(name, html, w, h) {
   const f = join(tmp, name + ".html");
@@ -33,16 +33,5 @@ const og = (title, sub, tag, en = false) => `<div style="position:relative;width
 
 shot("og-fr", og("La maîtrise financière au service de votre développement.", "Comptabilité, paie, finance et contrôle de gestion pour les entreprises françaises.", "Externalisation · Équipes dédiées"), 1200, 630);
 shot("og-en", og("Financial control that drives your growth.", "Accounting, payroll, finance and management control for French businesses.", "Outsourcing · Dedicated teams", true), 1200, 630);
-const icon = s => `<div style="width:${s}px;height:${s}px">${fav.replace("<svg ", `<svg width="${s}" height="${s}" `)}</div>`;
-shot("apple-touch-icon", icon(180), 180, 180);
-shot("icon-512", icon(512), 512, 512);
-shot("favicon-32", icon(32), 32, 32);
 
-// favicon.ico = ICO container wrapping the 32×32 PNG
-const png = readFileSync(join(OUT, "favicon-32.png"));
-const ico = Buffer.alloc(22);
-ico.writeUInt16LE(0, 0); ico.writeUInt16LE(1, 2); ico.writeUInt16LE(1, 4);
-ico.writeUInt8(32, 6); ico.writeUInt8(32, 7); ico.writeUInt8(0, 8); ico.writeUInt8(0, 9);
-ico.writeUInt16LE(1, 10); ico.writeUInt16LE(32, 12); ico.writeUInt32LE(png.length, 14); ico.writeUInt32LE(22, 18);
-writeFileSync(join(ROOT, "static/favicon.ico"), Buffer.concat([ico, png]));
-console.log("✓ favicon.ico");
+
