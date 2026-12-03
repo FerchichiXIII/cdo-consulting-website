@@ -8,12 +8,13 @@
 //                                  (domain must be verified in Resend)
 //   MAIL_TO            (optional)  defaults to dhiaouni@consulting-cdo.com
 //   TURNSTILE_SECRET   (optional)  enables Cloudflare Turnstile verification
-//   ALLOWED_ORIGINS    (optional)  comma-separated list, e.g.
+//   ALLOWED_ORIGINS    (optional)  comma-separated list (default: same origin only), e.g.
 //                                  "https://consulting-cdo.com,https://www.consulting-cdo.com"
 //
 // The endpoint NEVER reports success unless Resend accepted the message.
 // ---------------------------------------------------------------------------
 import { validateAll, buildSummary, DEPARTMENTS } from "../../shared/form-schema.js";
+import { originAllowed, rateLimited } from "../../shared/request-guard.js";
 
 const DEFAULT_TO = "dhiaouni@consulting-cdo.com";
 const MAX_BODY = 60_000;
@@ -79,10 +80,10 @@ export function renderEmail(d, meta) {
 }
 
 export async function onRequestPost({ request, env }) {
-  // Origin check (CSRF hardening) when configured
-  const origin = request.headers.get("origin") || "";
-  const allowed = (env.ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
-  if (allowed.length && !allowed.includes(origin)) return json(403, { ok: false, code: "forbidden_origin" });
+  // Origin check (CSRF hardening): same origin by default, or ALLOWED_ORIGINS when set
+  if (!originAllowed(request, env)) return json(403, { ok: false, code: "forbidden_origin" });
+  // Per-IP rate limit (Workers Rate Limiting binding FORM_LIMITER)
+  if (await rateLimited(request, env)) return json(429, { ok: false, code: "rate_limited" });
 
   if (!(request.headers.get("content-type") || "").includes("application/json")) return json(415, { ok: false, code: "bad_content_type" });
   const len = Number(request.headers.get("content-length") || 0);

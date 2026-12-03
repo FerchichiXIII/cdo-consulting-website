@@ -8,6 +8,7 @@
 // The endpoint NEVER reports success unless Resend accepted the message.
 // ---------------------------------------------------------------------------
 import { validateContact, contactText, servicesLabel, CONTACT_FIELDS } from "../../shared/contact-schema.js";
+import { originAllowed, rateLimited } from "../../shared/request-guard.js";
 
 const DEFAULT_TO = "dhiaouni@consulting-cdo.com";
 const MAX_BODY = 20_000;
@@ -61,9 +62,10 @@ export function renderContactEmail(d, meta) {
 }
 
 export async function onRequestPost({ request, env }) {
-  const origin = request.headers.get("origin") || "";
-  const allowed = (env.ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
-  if (allowed.length && !allowed.includes(origin)) return json(403, { ok: false, code: "forbidden_origin" });
+  // Origin check (CSRF hardening): same origin by default, or ALLOWED_ORIGINS when set
+  if (!originAllowed(request, env)) return json(403, { ok: false, code: "forbidden_origin" });
+  // Per-IP rate limit (Workers Rate Limiting binding FORM_LIMITER)
+  if (await rateLimited(request, env)) return json(429, { ok: false, code: "rate_limited" });
 
   if (!(request.headers.get("content-type") || "").includes("application/json")) return json(415, { ok: false, code: "bad_content_type" });
   if (Number(request.headers.get("content-length") || 0) > MAX_BODY) return json(413, { ok: false, code: "too_large" });

@@ -5,7 +5,7 @@ comptabilité & fiscalité, paie & social, finance & contrôle de gestion, consu
 
 - **Site statique** généré par un script Node sans dépendance (`build.mjs`) → dossier `dist/`
 - **Formulaire de demande en 7 étapes** avec envoi réel par email (Cloudflare Pages Function + Resend) et message WhatsApp prérempli
-- **Hébergement visé : Cloudflare Pages** (offre gratuite)
+- **Hébergement : Cloudflare Worker + fichiers statiques** (offre gratuite)
 
 ---
 
@@ -75,26 +75,28 @@ Dès qu'un pixel est renseigné, le bandeau cookies apparaît automatiquement (T
 | `MAIL_FROM` | oui | `CDO Consulting <site@consulting-cdo.com>` — domaine vérifié dans Resend |
 | `MAIL_TO` | non | Destinataire. Par défaut : `dhiaouni@consulting-cdo.com` |
 | `TURNSTILE_SECRET` | non | Clé secrète Turnstile (si `turnstileSiteKey` est renseignée) |
-| `ALLOWED_ORIGINS` | recommandé | `https://consulting-cdo.com,https://www.consulting-cdo.com` |
+| `ALLOWED_ORIGINS` | non | Par défaut : même origine uniquement. Sinon liste, ex. `https://consulting-cdo.com,https://www.consulting-cdo.com` |
 
 La fonction ne répond « succès » que si Resend a réellement accepté l'email (identifiant de message reçu).
 Sinon le visiteur voit un message d'échec clair, ses réponses sont conservées et WhatsApp / email lui sont proposés.
 
-## 5. Déploiement sur Cloudflare Pages
+## 5. Déploiement sur Cloudflare (Worker + fichiers statiques)
 
-1. Créer un compte Cloudflare gratuit et y ajouter le domaine `consulting-cdo.com` (changer les serveurs DNS chez le registrar actuel, ou transférer le domaine).
-2. Pousser ce dossier sur un dépôt GitHub/GitLab privé.
-3. Cloudflare → *Workers & Pages → Create → Pages → Connect to Git* → choisir le dépôt :
-   - **Build command** : `node build.mjs`
-   - **Build output directory** : `dist`
-   - **Root directory** : le dossier contenant `build.mjs`
-   - Variable d'environnement de build : `NODE_VERSION = 20`
-   Le dossier `functions/` est détecté automatiquement (→ `/api/inquiry`).
-4. Ajouter les variables de la section 4, puis redéployer.
-5. *Custom domains* → ajouter `consulting-cdo.com` et `www.consulting-cdo.com`. Créer une règle de redirection `www` → domaine nu (Rules → Redirect Rules).
-6. Vérifier : envoyer une demande test depuis le site en production et contrôler sa réception.
+Le site est déployé comme **Cloudflare Worker avec fichiers statiques** (`cdo-consulting-website`), reconstruit automatiquement à chaque push sur `main` (Workers Builds connecté à GitHub).
 
-Alternative sans Git : `npx wrangler pages deploy dist` (nécessite d'abord `npm run build`, et le dossier `functions/` à côté).
+- `wrangler.jsonc` : nom du Worker, dossier `dist/` (pages), commande de build `npm run build`, limiteur `FORM_LIMITER` (5 envois / minute / IP).
+- `worker/index.js` : seules les URL `/api/*` passent par le Worker (`/api/inquiry`, `/api/contact`) ; tout le reste est servi directement comme fichier statique, avec les en-têtes de `static/_headers`.
+- Le dossier `functions/` contient les gestionnaires appelés par le Worker (il reste compatible Cloudflare Pages).
+- Vérifier la config sans rien publier : `npx wrangler deploy --dry-run`.
+
+Étapes de mise en production :
+1. Acheter `consulting-cdo.com` et l'ajouter à Cloudflare.
+2. Worker → *Settings → Domains & Routes* → ajouter `consulting-cdo.com` et `www.consulting-cdo.com` (redirection `www` → domaine nu).
+3. Ajouter les variables de la section 4 (`RESEND_API_KEY` en **Secret**), puis redéployer.
+4. Turnstile : créer un widget (*Turnstile → Add widget*, domaine `consulting-cdo.com`), mettre la clé publique dans `src/config.mjs` (`turnstileSiteKey`) et la clé secrète dans `TURNSTILE_SECRET`.
+5. Vérifier : envoyer une demande test depuis le site en production et contrôler sa réception.
+
+L'adresse temporaire `*.workers.dev` renvoie `X-Robots-Tag: noindex` pour ne pas être indexée.
 
 ### Mise en place de Resend (envoi des emails)
 1. Créer un compte sur resend.com, ajouter le domaine `consulting-cdo.com`.

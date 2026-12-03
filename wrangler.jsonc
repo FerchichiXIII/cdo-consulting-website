@@ -1,0 +1,23 @@
+// Cloudflare Worker configuration — deployed automatically from GitHub (Workers Builds).
+// Static pages come from dist/ (built by `npm run build`); /api/* runs worker/index.js.
+// Secrets (Dashboard → Workers & Pages → cdo-consulting-website → Settings → Variables and Secrets):
+//   RESEND_API_KEY (secret), MAIL_FROM, MAIL_TO, TURNSTILE_SECRET (secret), ALLOWED_ORIGINS
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cdo-consulting-website",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "build": { "command": "npm run build" },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/api/*"]
+  },
+  // Per-IP limit on form submissions (5 per minute). Free on all Workers plans.
+  "ratelimits": [
+    { "name": "FORM_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
+}

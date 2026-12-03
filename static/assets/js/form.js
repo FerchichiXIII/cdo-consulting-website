@@ -454,6 +454,8 @@ async function send() {
     msg = FR ? "Certaines informations ne sont pas valides." : "Some information is not valid.";
   } else if (code === "not_configured") {
     msg = FR ? "<strong>L’envoi par email n’est pas encore activé sur ce site : votre demande n’a pas été transmise.</strong>" : "<strong>Email sending is not yet enabled on this site: your request has not been sent.</strong>";
+  } else if (code === "rate_limited") {
+    msg = FR ? "<strong>Trop d’envois en peu de temps depuis votre connexion : votre demande n’a pas été envoyée.</strong> Réessayez dans une minute." : "<strong>Too many submissions in a short time from your connection: your request has not been sent.</strong> Try again in a minute.";
   } else if (code === "too_fast") {
     msg = FR ? "<strong>Votre demande n’a pas été envoyée</strong> (envoi trop rapide, protection anti-spam). Patientez quelques secondes puis réessayez." : "<strong>Your request was not sent</strong> (sent too quickly, anti-spam protection). Wait a few seconds and try again.";
   } else if (code === "captcha") {

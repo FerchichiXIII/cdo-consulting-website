@@ -169,6 +169,7 @@ function init() {
     }
     const why = {
       not_configured: FR ? "L’envoi par email n’est pas encore activé sur ce site : votre message n’a pas été transmis." : "Email sending is not yet enabled on this site: your message has not been sent.",
+      rate_limited: FR ? "Trop d’envois en peu de temps depuis votre connexion : votre message n’a pas été envoyé. Réessayez dans une minute." : "Too many submissions in a short time from your connection: your message has not been sent. Try again in a minute.",
       too_fast: FR ? "Votre message n’a pas été envoyé (envoi trop rapide, protection anti-spam). Patientez quelques secondes puis réessayez." : "Your message was not sent (sent too quickly, anti-spam protection). Wait a few seconds and try again.",
       captcha: FR ? "La vérification anti-robot a échoué. Merci de la refaire." : "The anti-bot check failed. Please try again.",
       network: FR ? "Connexion impossible : votre message n’a pas été envoyé." : "Connection failed: your message has not been sent.",

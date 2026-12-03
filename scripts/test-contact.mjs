@@ -48,6 +48,10 @@ r = await run(req(payload(base, { elapsedMs: 500 }))); assert.equal(r.body.code,
 r = await run(req(payload(), { origin: "https://evil.example" }), { ...env, ALLOWED_ORIGINS: "https://consulting-cdo.com" }); assert.equal(r.status, 403); ok("foreign origin blocked when configured");
 r = await run(req(payload()), {}); assert.equal(r.status, 503); assert.equal(r.body.code, "not_configured"); ok("no API key → 503 not_configured (never fake success)");
 providerStatus = 500; r = await run(req(payload())); assert.equal(r.status, 502); assert.equal(r.body.ok, false); providerStatus = 200; ok("provider error → 502, no success");
-r = await run(new Request("https://consulting-cdo.com/api/contact", { method: "POST", headers: { "content-type": "text/plain" }, body: "x" })); assert.equal(r.status, 415); ok("non-JSON rejected");
+r = await run(new Request("https://consulting-cdo.com/api/contact", { method: "POST", headers: { "content-type": "text/plain", origin: "https://consulting-cdo.com" }, body: "x" })); assert.equal(r.status, 415); ok("non-JSON rejected");
+r = await run(req(payload(), { origin: "https://evil.example" })); assert.equal(r.status, 403); ok("foreign origin blocked by default");
+let c2 = 0; r = { status: 0 };
+for (let k = 0; k < 6; k++) r = await run(req(payload()), { ...env, FORM_LIMITER: { limit: async () => ({ success: ++c2 <= 5 }) } });
+assert.equal(r.status, 429); ok("rate limit → 429");
 const g = await onRequest({ request: new Request("https://consulting-cdo.com/api/contact") }); assert.equal(g.status, 405); ok("GET → 405");
 console.log(`All ${n} contact tests passed.`);

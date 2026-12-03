@@ -73,8 +73,18 @@ assert.equal(r.status, 403); ok("foreign origin blocked when ALLOWED_ORIGINS is 
 // Never fake success
 r = await run(req(payload()), {}); assert.equal(r.status, 503); assert.equal(r.body.ok, false); assert.equal(r.body.code, "not_configured"); ok("no API key → 503 not_configured (no fake success)");
 providerStatus = 500; r = await run(req(payload())); assert.equal(r.status, 502); assert.equal(r.body.ok, false); providerStatus = 200; ok("provider error → 502, not success");
-const bad = new Request("https://x/api/inquiry", { method: "POST", headers: { "content-type": "application/json" }, body: "{not json" });
+const bad = new Request("https://consulting-cdo.com/api/inquiry", { method: "POST", headers: { "content-type": "application/json", origin: "https://consulting-cdo.com" }, body: "{not json" });
 r = await run(bad); assert.equal(r.status, 400); ok("malformed JSON → 400");
+// Same-origin default (no ALLOWED_ORIGINS): other origins and missing Origin are refused
+r = await run(req(payload(base), { origin: "https://evil.example" })); assert.equal(r.status, 403); ok("foreign origin blocked by default (same-origin rule)");
+r = await run(new Request("https://consulting-cdo.com/api/inquiry", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload()) })); assert.equal(r.status, 403); ok("request without Origin header blocked");
+// Rate limit binding
+let calls = 0; const limiter = { limit: async ({ key }) => ({ success: ++calls <= 5 && key === "203.0.113.7" }) };
+sent = [];
+for (let k = 0; k < 5; k++) { r = await run(req(payload(), { "cf-connecting-ip": "203.0.113.7" }), { ...env, FORM_LIMITER: limiter }); assert.equal(r.status, 200); }
+r = await run(req(payload(), { "cf-connecting-ip": "203.0.113.7" }), { ...env, FORM_LIMITER: limiter }); assert.equal(r.status, 429); assert.equal(r.body.code, "rate_limited"); assert.equal(sent.length, 5);
+ok("6th submission in a minute from the same IP → 429, no email sent");
+r = await run(req(payload()), { ...env, FORM_LIMITER: { limit: async () => { throw new Error("down"); } } }); assert.equal(r.status, 200); ok("limiter failure never blocks a real visitor");
 const get = await onRequest({ request: new Request("https://x/api/inquiry") }); assert.equal(get.status, 405); ok("GET → 405");
 // WhatsApp summary contains every selected department and answer
 const wa = summaryText(base, "fr");
