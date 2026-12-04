@@ -12,9 +12,9 @@ export const config = {
 
   contact: {
     email: "dhiaouni@consulting-cdo.com",
-    phoneDisplay: "+216 28 711 372",
-    phoneE164: "+21628711372",
-    whatsapp: "21628711372", // digits only, used for https://wa.me/<number>
+    phoneDisplay: "+216 55 571 748",
+    phoneE164: "+21655571748",
+    whatsapp: "21655571748", // digits only, used for https://wa.me/<number>
     manager: "Dhia Ouni",
     address: {
       locality: "La Nouvelle Soukra",

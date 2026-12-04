@@ -358,7 +358,7 @@ function waText() {
 
 function whatsapp() {
   const text = waText();
-  const num = (CFG.contact && CFG.contact.whatsapp) || "21628711372";
+  const num = (CFG.contact && CFG.contact.whatsapp) || "21655571748";
   const full = `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
   const box = root.querySelector("[data-wa-long]");
   track("whatsapp_click", { source: "form" });

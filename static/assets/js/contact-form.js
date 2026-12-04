@@ -11,7 +11,7 @@ function init() {
   const LANG = FR ? "fr" : "en";
   const CFG = window.CDO_CONFIG || { contact: {} };
   const C = CFG.contact || {};
-  const WA_NUM = C.whatsapp || "21628711372";
+  const WA_NUM = C.whatsapp || "21655571748";
   const MAIL = C.email || "dhiaouni@consulting-cdo.com";
   const WA_MAX_URL = 3800;
   const startedAt = Date.now();

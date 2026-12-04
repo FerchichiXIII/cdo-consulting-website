@@ -948,7 +948,7 @@ ${ctaBand(lang, { id: "contact" })}`;
   return page(lang, {
     key: "contact", v, path: url("contact", lang), alt: ROUTES.contact, navKey: "contact", bodyClass: "is-contact", contactForm: true,
     title: fr ? "Contact — CDO Consulting | Email, téléphone, WhatsApp" : "Contact — CDO Consulting | Email, phone, WhatsApp",
-    description: fr ? "Contactez CDO Consulting : dhiaouni@consulting-cdo.com, +216 28 711 372 (téléphone et WhatsApp). Équipe basée à La Nouvelle Soukra, Tunis, Tunisie." : "Contact CDO Consulting: dhiaouni@consulting-cdo.com, +216 28 711 372 (phone and WhatsApp). Team based in La Nouvelle Soukra, Tunis, Tunisia.",
+    description: fr ? "Contactez CDO Consulting : dhiaouni@consulting-cdo.com, +216 55 571 748 (téléphone et WhatsApp). Équipe basée à La Nouvelle Soukra, Tunis, Tunisie." : "Contact CDO Consulting: dhiaouni@consulting-cdo.com, +216 55 571 748 (phone and WhatsApp). Team based in La Nouvelle Soukra, Tunis, Tunisia.",
     ld: [breadcrumbLd(lang, crumbs), { "@context": "https://schema.org", "@type": "ContactPage", name: "Contact", url: abs(url("contact", lang)), about: { "@id": abs("/#organization") } }],
     body,
   });
