@@ -130,9 +130,10 @@ Cloudflare → *Analytics & Logs → Web Analytics → Add a site*, copier le je
 
 En local (`npm run dev`), le tableau de bord est ouvert sans authentification sur `http://localhost:8788/admin/`, avec une base SQLite locale (`.wrangler/dev-leads.sqlite`).
 
-### Emails : réception et notifications (Cloudflare Email Routing — en place)
-- `dhiaouni@consulting-cdo.com` est redirigée par **Cloudflare Email Routing** (*Email → Email Routing* de la zone `consulting-cdo.com`) vers la boîte Gmail de CDO Consulting. Les enregistrements MX/SPF ont été ajoutés par Cloudflare.
-- Les demandes des formulaires sont envoyées par le Worker via la liaison `send_email` **`MAILER`** (`wrangler.jsonc`), de `site@consulting-cdo.com` vers `MAIL_TO` (secret). Pour changer de destinataire : ajouter et vérifier l'adresse dans *Email Routing → Destination addresses*, puis modifier le secret `MAIL_TO`.
+### Emails : boîte Outlook et notifications du site (en place)
+- **Boîte aux lettres** : `dhiaouni@consulting-cdo.com` est une boîte **Microsoft 365** (Email Essentials, achetée chez GoDaddy, 3 licences, renouvellement le 4 décembre 2027). Webmail : https://outlook.office.com. Gestion des boîtes : GoDaddy → *Email & Office*.
+- DNS (Cloudflare) : MX `consultingcdo-com02e.mail.protection.outlook.com`, CNAME `autodiscover` → `autodiscover.outlook.com`, CNAME `email` → `email.secureserver.net`, TXT `MS=ms21376025`, SPF `include:secureserver.net include:_spf.mx.cloudflare.net`, DMARC `p=quarantine`. Cloudflare Email Routing est **désactivé** (il remplacerait les MX Microsoft).
+- **Notifications des formulaires** : envoyées par le Worker via la liaison `send_email` **`MAILER`** (`wrangler.jsonc`), de `site@consulting-cdo.com` vers `MAIL_TO` (secret : adresse de destination vérifiée dans Cloudflare Email Routing, actuellement la boîte Gmail de CDO Consulting).
 
 ### Alternative : Resend (envoi des emails)
 1. Créer un compte sur resend.com, ajouter le domaine `consulting-cdo.com`.
