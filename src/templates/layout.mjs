@@ -39,7 +39,7 @@ const UI = {
   follow: L("Suivez-nous", "Follow us"), soon: L("bientôt disponible", "coming soon"),
   legal: L("Mentions légales", "Legal notice"), privacy: L("Confidentialité", "Privacy"), cookies: L("Cookies", "Cookies"), manageCookies: L("Gérer les cookies", "Manage cookies"),
   rights: L("Tous droits réservés.", "All rights reserved."),
-  scopeLine: L("CDO Consulting n’est pas un cabinet d’expertise comptable inscrit à l’Ordre en France : nous intervenons en soutien opérationnel.", "CDO Consulting is not a chartered accounting firm registered with the French Ordre: we provide operational support."),
+  scopeLine: L("CDO Consulting, le partenaire de votre performance et de votre développement.", "CDO Consulting, your partner for performance and growth."),
   whatsapp: L("Écrire sur WhatsApp", "Message on WhatsApp"),
   share: L("Partager cette page", "Share this page"), copyLink: L("Copier le lien", "Copy link"), copied: L("Lien copié", "Link copied"),
 };
@@ -146,7 +146,6 @@ function header(lang, page) {
 function footer(lang) {
   const t = T(lang);
   const c = config.contact;
-  const year = new Date().getFullYear();
   return `<footer class="site-footer">
   <div class="container site-footer__grid">
     <div class="site-footer__brand">
@@ -180,7 +179,7 @@ function footer(lang) {
     </div>
   </div>
   <div class="container site-footer__bottom">
-    <p>© ${year} ${config.legalName}. ${t(UI.rights)}</p>
+    <p>© 2025 ${config.legalName}. ${t(UI.rights)}</p>
     <p class="site-footer__scope">${t(UI.scopeLine)}</p>
     <ul class="site-footer__legal">
       <li><a href="${url("legal", lang)}">${t(UI.legal)}</a></li>
