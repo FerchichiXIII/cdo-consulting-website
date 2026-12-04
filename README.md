@@ -71,9 +71,10 @@ Dès qu'un pixel est renseigné, le bandeau cookies apparaît automatiquement (T
 
 | Variable | Obligatoire | Exemple / rôle |
 |---|---|---|
-| `RESEND_API_KEY` | non* | Clé API Resend (`re_…`). **Ne jamais la mettre dans le code** |
-| `MAIL_FROM` | non* | `CDO Consulting <site@consulting-cdo.com>` — domaine vérifié dans Resend |
-| `MAIL_TO` | non | Destinataire. Par défaut : `dhiaouni@consulting-cdo.com` |
+| `MAIL_TO` | non* | **Secret.** Adresse qui reçoit les demandes par email via Cloudflare Email (liaison `MAILER`). Doit être une adresse de destination **vérifiée** dans Email Routing (actuellement la boîte Gmail vers laquelle `dhiaouni@consulting-cdo.com` est redirigée) |
+| `MAIL_SENDER` | non | Expéditeur Cloudflare Email. Par défaut : `site@consulting-cdo.com` |
+| `RESEND_API_KEY` | non | Alternative à Cloudflare Email : clé API Resend (`re_…`). **Ne jamais la mettre dans le code** |
+| `MAIL_FROM` | non | Avec Resend : `CDO Consulting <site@consulting-cdo.com>` — domaine vérifié dans Resend |
 | `TURNSTILE_SECRET` | non | Clé secrète Turnstile (si `turnstileSiteKey` est renseignée) |
 | `ALLOWED_ORIGINS` | non | Par défaut : même origine uniquement. Sinon liste, ex. `https://consulting-cdo.com,https://www.consulting-cdo.com` |
 | `ACCESS_TEAM_DOMAIN` | pour /admin | Domaine d'équipe Cloudflare Access, ex. `https://cdo-consulting.cloudflareaccess.com` |
@@ -82,9 +83,9 @@ Dès qu'un pixel est renseigné, le bandeau cookies apparaît automatiquement (T
 | `RETENTION_DAYS` | non | Durée de conservation des demandes en base. Par défaut `1095` (3 ans) |
 | `ALERT_WEBHOOK_URL` | non | Alerte quand une demande n'a pas pu être envoyée par email (Slack, Discord, Google Chat, `https://ntfy.sh/<sujet>`…). Le message contient la référence, jamais de données personnelles. Rappel quotidien s'il reste des échecs |
 
-\* Il faut au moins l'un des deux : l'email (`RESEND_API_KEY` + `MAIL_FROM`) **ou** la base de données `DB` (créée automatiquement, voir section 5).
+\* Il faut au moins l'un des deux : l'email (`MAIL_TO` avec la liaison `MAILER`, ou `RESEND_API_KEY` + `MAIL_FROM`) **ou** la base de données `DB` (créée automatiquement, voir section 5). Si `MAIL_TO` est défini, Cloudflare Email est utilisé en priorité.
 
-La fonction ne répond « succès » que si la demande a réellement été enregistrée en base (D1) **ou** acceptée par Resend (identifiant de message reçu).
+La fonction ne répond « succès » que si la demande a réellement été enregistrée en base (D1) **ou** acceptée par le service d'email.
 Sinon le visiteur voit un message d'échec clair, ses réponses sont conservées et WhatsApp / email lui sont proposés.
 
 ## 5. Déploiement sur Cloudflare (Worker + fichiers statiques)
@@ -127,7 +128,11 @@ Cloudflare → *Analytics & Logs → Web Analytics → Add a site*, copier le je
 
 En local (`npm run dev`), le tableau de bord est ouvert sans authentification sur `http://localhost:8788/admin/`, avec une base SQLite locale (`.wrangler/dev-leads.sqlite`).
 
-### Mise en place de Resend (envoi des emails)
+### Emails : réception et notifications (Cloudflare Email Routing — en place)
+- `dhiaouni@consulting-cdo.com` est redirigée par **Cloudflare Email Routing** (*Email → Email Routing* de la zone `consulting-cdo.com`) vers la boîte Gmail de CDO Consulting. Les enregistrements MX/SPF ont été ajoutés par Cloudflare.
+- Les demandes des formulaires sont envoyées par le Worker via la liaison `send_email` **`MAILER`** (`wrangler.jsonc`), de `site@consulting-cdo.com` vers `MAIL_TO` (secret). Pour changer de destinataire : ajouter et vérifier l'adresse dans *Email Routing → Destination addresses*, puis modifier le secret `MAIL_TO`.
+
+### Alternative : Resend (envoi des emails)
 1. Créer un compte sur resend.com, ajouter le domaine `consulting-cdo.com`.
 2. Ajouter dans le DNS Cloudflare les enregistrements fournis par Resend (SPF/DKIM, sur un sous-domaine d'envoi). Ils n'affectent pas la réception de vos emails.
 3. Créer une clé API « Sending access » → la mettre dans `RESEND_API_KEY`.

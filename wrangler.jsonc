@@ -1,7 +1,9 @@
 // Cloudflare Worker configuration — deployed automatically from GitHub (Workers Builds).
 // Static pages come from dist/ (built by `npm run build`); /api/* runs worker/index.js.
 // Secrets (Dashboard → Workers & Pages → cdo-consulting-website → Settings → Variables and Secrets):
-//   RESEND_API_KEY (secret), MAIL_FROM, MAIL_TO, TURNSTILE_SECRET (secret), ALLOWED_ORIGINS,
+//   MAIL_TO (secret: Email Routing destination that receives form notifications via MAILER below),
+//   MAIL_SENDER (default site@consulting-cdo.com), or Resend instead: RESEND_API_KEY + MAIL_FROM,
+//   TURNSTILE_SECRET (secret), ALLOWED_ORIGINS,
 //   ACCESS_TEAM_DOMAIN, ACCESS_AUD, ADMIN_EMAILS (admin dashboard), RETENTION_DAYS (default 1095),
 //   ALERT_WEBHOOK_URL (optional alert when a lead could not be emailed)
 {
@@ -23,6 +25,9 @@
   ],
   // Leads database for the admin dashboard. Created automatically (EU jurisdiction)
   // on the first deploy; the "leads" table is created by the Worker on first use.
+  // Form notifications through Cloudflare Email (the domain uses Cloudflare Email Routing).
+  // Only verified Email Routing destination addresses can receive these messages.
+  "send_email": [{ "name": "MAILER" }],
   "d1_databases": [
     { "binding": "DB", "database_name": "cdo-leads", "jurisdiction": "eu" }
   ],

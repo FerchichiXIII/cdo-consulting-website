@@ -49,7 +49,7 @@ export const config = {
 
   // Optional Cloudflare Turnstile anti-spam widget (public site key).
   // If set, TURNSTILE_SECRET must also be set in Cloudflare environment variables.
-  turnstileSiteKey: "",
+  turnstileSiteKey: "0x4AAAAAAGf8yVB0xsS7NCJ7",
 
   // Form endpoint (Cloudflare Pages Function in /functions/api/inquiry.js)
   formEndpoint: "/api/inquiry",

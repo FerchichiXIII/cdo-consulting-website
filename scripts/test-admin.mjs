@@ -9,6 +9,7 @@ import { onRequestPost as contactPost } from "../functions/api/contact.js";
 import { handleAdmin } from "../worker/admin.js";
 import { APP_JS } from "../worker/admin-assets.js";
 import { purgeOld, toCsv } from "../shared/leads-store.js";
+import { _setEmailMessageClass } from "../shared/deliver.js";
 
 let n = 0; const ok = m => console.log(`  ✓ ${++n}. ${m}`);
 const O = "https://cdo.example";
@@ -82,6 +83,36 @@ console.error = errLog;
 assert.equal(r.status, 200); assert.equal(r.body.stored, false); assert.equal(r.body.emailed, true); ok("database down but email sent → success (emailed only)");
 r = await call(contactPost, post("/contact/", contact, 20000), {});
 assert.equal(r.status, 503); assert.equal(r.body.code, "not_configured"); ok("neither configured → 503 not_configured");
+
+// Cloudflare Email (send_email binding "MAILER"): preferred over Resend when MAIL_TO is set.
+class FakeEmailMessage { constructor(from, to, raw) { Object.assign(this, { from, to, raw }); } }
+_setEmailMessageClass(FakeEmailMessage);
+const sent = [];
+const DB2 = createD1(); // separate database: the admin tests below count the leads above
+let mailerFails = false;
+const MAILER = { async send(msg) { if (mailerFails) throw new Error("destination address not verified"); sent.push(msg); } };
+const before = resendCalls;
+r = await call(contactPost, post("/contact/", { ...contact, firstName: "Zoé" }, 20000), { DB: DB2, MAILER, MAIL_TO: "owner@example.com", RESEND_API_KEY: "re_x", MAIL_FROM: "a@b.c" });
+assert.equal(r.status, 200); assert.equal(r.body.emailed, true); assert.equal(resendCalls, before);
+assert.equal(sent.length, 1); assert.equal(sent[0].from, "site@consulting-cdo.com"); assert.equal(sent[0].to, "owner@example.com");
+const mimeRaw = sent[0].raw;
+assert.match(mimeRaw, /^From: Site CDO Consulting <site@consulting-cdo\.com>\r\n/); assert.match(mimeRaw, /\r\nReply-To: <jean@exemple\.fr>\r\n/);
+assert.match(mimeRaw, /\r\nSubject: =\?UTF-8\?B\?/); assert.match(mimeRaw, /multipart\/alternative/);
+const subj = mimeRaw.match(/\r\nSubject: ([\s\S]*?)\r\n(?! )/)[1].split(/\r\n /).map(w => Buffer.from(w.slice(10, -2), "base64").toString("utf8")).join("");
+assert.ok(subj.startsWith(`[${r.body.ref}] `), subj); assert.ok(subj.includes("Zoé"));
+const htmlPart = mimeRaw.split("Content-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n")[1].split("\r\n--")[0];
+assert.ok(Buffer.from(htmlPart.replace(/\r\n/g, ""), "base64").toString("utf8").includes(`Référence ${r.body.ref}`));
+row = await DB2.prepare("SELECT email_status FROM leads WHERE id = ?").bind(r.body.id).first();
+assert.equal(row.email_status, "sent");
+ok("Cloudflare Email: MIME message with encoded subject, reply-to and reference; marked 'sent'");
+r = await call(contactPost, post("/contact/", { ...contact, email: "x@y.z\r\nBcc: evil@x.y" }, 20000), { DB: DB2, MAILER, MAIL_TO: "owner@example.com" });
+if (r.status === 200) assert.ok(!/\r\nBcc:/i.test(sent.at(-1).raw));
+mailerFails = true; console.error = () => {};
+r = await call(contactPost, post("/contact/", { ...contact, firstName: "Inès" }, 20000), { DB: DB2, MAILER, MAIL_TO: "owner@example.com" });
+console.error = errLog; mailerFails = false;
+assert.equal(r.status, 200); assert.equal(r.body.emailed, false);
+row = await DB2.prepare("SELECT email_status FROM leads WHERE id = ?").bind(r.body.id).first();
+assert.equal(row.email_status, "failed"); ok("Cloudflare Email refused → stored, marked 'email failed', no header injection");
 
 // ---- admin access ------------------------------------------------------------------
 const env = { DB, ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD, ASSETS: { fetch: () => { throw new Error("assets must not be reached"); } } };

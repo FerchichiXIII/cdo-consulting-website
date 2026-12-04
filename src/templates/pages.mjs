@@ -1016,7 +1016,7 @@ export function legalPage(lang, v) {
 // Privacy policy. Every statement below must match the actual implementation:
 // form → shared/form-schema.js, server → functions/api/inquiry.js, storage/consent → static/assets/js/{form,main}.js.
 // Review this page whenever a tracker, provider or storage mechanism is added (see section 14 guard below).
-const PRIVACY_UPDATED = { fr: "3 décembre 2026", en: "3 December 2026" };
+const PRIVACY_UPDATED = { fr: "4 décembre 2026", en: "4 December 2026" };
 const LEGAL_ENTITY = {
   name: "CDO Consulting",
   formFr: "Société unipersonnelle à responsabilité limitée (SUARL)",
@@ -1036,11 +1036,15 @@ export function privacyPage(lang, v) {
   const wa = `<a href="https://wa.me/${c.whatsapp}" target="_blank" rel="noopener noreferrer">${c.phoneDisplay}</a>`;
   const cookieLink = `<a href="${url("cookies", lang)}">${fr ? "politique de cookies" : "cookie policy"}</a>`;
   const prefsBtn = `<button type="button" class="linklike" data-consent-open>${fr ? "ouvrir les préférences de cookies" : "open cookie preferences"}</button>`;
-  // Guard: if a tracker or Turnstile gets configured, this policy no longer matches the site until reviewed.
+  // Guard: if a tracker gets configured, this policy no longer matches the site until reviewed.
+  // Cloudflare Turnstile is described below whenever config.turnstileSiteKey is set.
   const pixels = !!(config.tracking.metaPixelId || config.tracking.tiktokPixelId);
   const review = what => PH(fr ? `${what} est configuré dans src/config.mjs : mettre à jour cette section avant publication` : `${what} is configured in src/config.mjs: update this section before publishing`);
   const pixelWarn = pixels ? `<p>${review(fr ? "Un pixel publicitaire" : "An advertising pixel")}</p>` : "";
-  const tsWarn = config.turnstileSiteKey ? `<p>${review("Cloudflare Turnstile")}</p>` : "";
+  const tsWarn = !config.turnstileSiteKey ? "" : fr
+    ? `<p><strong>Vérification anti-robots (Cloudflare Turnstile) :</strong> avant l’envoi d’un formulaire, un module de Cloudflare vérifie qu’il est utilisé par une personne et non par un robot. Il analyse des signaux techniques de votre navigateur et de votre connexion, sans vous demander d’informations personnelles. Le site reçoit seulement un jeton de vérification, qu’il fait contrôler par Cloudflare avec votre adresse IP au moment de l’envoi ; ni le jeton ni l’adresse IP ne sont conservés par le site.</p>`
+    : `<p><strong>Anti-bot check (Cloudflare Turnstile):</strong> before a form is sent, a Cloudflare module checks that it is being used by a person and not a bot. It analyses technical signals from your browser and connection, without asking you for personal information. The website only receives a verification token, which it has Cloudflare check together with your IP address at the time of sending; neither the token nor the IP address is kept by the website.</p>`;
+  const tsProvider = config.turnstileSiteKey ? (fr ? "vérification anti-robots des formulaires (Cloudflare Turnstile), " : "anti-bot check on the forms (Cloudflare Turnstile), ") : "";
 
   const S = fr ? [
     ["Introduction", `<p>CDO Consulting attache une grande importance à la protection de vos données personnelles. Cette politique explique, simplement, quelles données nous recueillons sur ce site, pourquoi nous les utilisons, avec qui elles sont partagées, combien de temps elles sont conservées et comment exercer vos droits.</p>
@@ -1089,7 +1093,7 @@ export function privacyPage(lang, v) {
     ["Envoi et traitement du formulaire", `<ol><li>Pendant la saisie, vos réponses sont vérifiées dans votre navigateur et enregistrées temporairement dans celui-ci, pour ne pas être perdues d’une étape à l’autre. Rien n’est transmis à ce stade.</li>
       <li>Lorsque vous cliquez sur « Envoyer », vos réponses sont transmises par une connexion chiffrée (HTTPS) à la fonction serveur du site, exécutée par notre hébergeur Cloudflare.</li>
       <li>Le serveur contrôle la demande (format, taille, protections anti-abus), ne retient que les champs prévus par le formulaire et vérifie à nouveau chaque réponse.</li>
-      <li>Si la demande est valide, il l’enregistre dans la base de données du site, hébergée par Cloudflare, et, lorsque l’envoi d’email est activé, la transmet également par email, via le service Resend, à l’adresse de CDO Consulting.</li>
+      <li>Si la demande est valide, il l’enregistre dans la base de données du site, hébergée par Cloudflare, et, lorsque l’envoi d’email est activé, la transmet également par email, via le service d’envoi d’emails de Cloudflare, à l’adresse de CDO Consulting.</li>
       <li>Le site ne vous confirme l’envoi que si votre demande a effectivement été enregistrée dans la base de données ou acceptée par le service d’email. Sinon, un message d’erreur s’affiche, vos réponses restent dans votre navigateur et d’autres moyens de contact vous sont proposés.</li></ol>
       <p>Le formulaire « Message rapide » de la page Contact suit le même parcours lorsque vous choisissez l’email (étapes 2 à 5, sans brouillon enregistré dans votre navigateur). Lorsque vous choisissez WhatsApp, rien n’est envoyé au serveur du site : WhatsApp s’ouvre avec votre message prérempli (section 12).</p>
       <p>Une fois envoyée, votre demande est conservée dans la base de données du site, consultée par CDO Consulting au moyen d’un espace d’administration protégé par une authentification. Elle peut aussi exister sous la forme d’un email dans la messagerie de CDO Consulting, ainsi que dans les journaux techniques des prestataires (section 15). Aucun email de confirmation ne vous est envoyé automatiquement.</p>`],
@@ -1099,9 +1103,8 @@ export function privacyPage(lang, v) {
       <li>Nous utilisons votre adresse email uniquement pour échanger avec vous au sujet de votre demande et de la relation qui peut en découler.</li></ul>`],
     ["Prestataires techniques", `<p>Le site s’appuie sur un nombre limité de prestataires, qui traitent les données uniquement pour les besoins de leur service :</p>
       ${tbl(["Prestataire", "Rôle", "Données concernées"], [
-        ["Cloudflare, Inc.", "Hébergement du site, exécution de la fonction qui traite le formulaire, stockage des demandes dans la base de données du site (service Cloudflare D1), authentification de l’espace d’administration, " + (config.cfAnalyticsToken ? "mesure d’audience sans cookie (Cloudflare Web Analytics), " : "") + "sécurité de l’infrastructure", "Données de connexion ; contenu de votre demande"],
-        ["Resend", "Acheminement de l’email contenant votre demande", "Contenu de votre demande, adresses email"],
-        ["Fournisseur de messagerie de CDO Consulting", "Réception et stockage des emails de CDO Consulting", "Emails reçus et échangés"],
+        ["Cloudflare, Inc.", "Hébergement du site, exécution de la fonction qui traite le formulaire, stockage des demandes dans la base de données du site (service Cloudflare D1), authentification de l’espace d’administration, envoi de l’email de notification de votre demande, réception et transfert des emails adressés à @consulting-cdo.com (Cloudflare Email Routing), " + tsProvider + (config.cfAnalyticsToken ? "mesure d’audience sans cookie (Cloudflare Web Analytics), " : "") + "sécurité de l’infrastructure", "Données de connexion ; contenu de votre demande"],
+        ["Google LLC (Gmail)", "Messagerie de CDO Consulting : réception et stockage des emails, dont ceux qui contiennent vos demandes", "Emails reçus et échangés"],
         ["WhatsApp (Meta)", "Messagerie, uniquement si vous choisissez ce canal (section 12)", "Vos messages, votre numéro et le nom de votre compte"],
       ])}
       <p>Ces prestataires appliquent leurs propres conditions et documents relatifs à la protection des données. Le site ne charge aucune police, carte, vidéo ou autre contenu hébergé par un tiers, et ses images sont hébergées avec le site.</p>`],
@@ -1126,7 +1129,7 @@ export function privacyPage(lang, v) {
         ["Demandes envoyées par les formulaires du site", "Base de données du site (Cloudflare D1)", "3 ans à compter de la dernière mise à jour de leur suivi, puis suppression automatique"],
         ["Demandes n’ayant pas abouti à une mission (formulaire, email, WhatsApp)", "Messagerie de CDO Consulting", "3 ans à compter du dernier contact"],
         ["Demandes ayant abouti à une mission", "Messagerie et dossiers de CDO Consulting", "Durée de la relation contractuelle, puis durées de conservation imposées par la loi"],
-        ["Journaux de connexion et copies techniques des emails", "Cloudflare, Resend", "Selon les politiques et la configuration de ces prestataires"],
+        ["Journaux de connexion et copies techniques des emails", "Cloudflare, Google (Gmail)", "Selon les politiques et la configuration de ces prestataires"],
         ["Messages WhatsApp", "WhatsApp et appareils de CDO Consulting", "Durées indiquées ci-dessus, sous réserve du fonctionnement propre de WhatsApp"],
       ])}
       <p>Les durées applicables aux demandes sont des engagements de CDO Consulting : à leur échéance, les données concernées sont supprimées par CDO Consulting. Les demandes enregistrées dans la base de données du site sont en outre supprimées automatiquement à l’issue du délai indiqué ; elles peuvent être supprimées plus tôt, notamment à votre demande.</p>
@@ -1145,7 +1148,7 @@ export function privacyPage(lang, v) {
       <ul><li>aux personnes de CDO Consulting chargées de traiter votre demande ;</li><li>aux prestataires techniques décrits en section 11, dans la limite de leur service ;</li><li>à WhatsApp (Meta), si vous choisissez ce canal ;</li><li>aux autorités administratives ou judiciaires, uniquement lorsque la loi l’impose.</li></ul>
       <p>CDO Consulting ne vend ni ne loue vos données et ne les transmet à aucun partenaire à des fins commerciales ou publicitaires.</p>`],
     ["Traitement international des données", `<p>CDO Consulting est établie en Tunisie : vos demandes sont reçues et traitées depuis la Tunisie. Si vous nous écrivez depuis la France ou un autre pays, vos données sont donc transmises à une société située hors de l’Union européenne.</p>
-      <p>Nos prestataires techniques (Cloudflare, Resend et, si vous l’utilisez, WhatsApp) exploitent des infrastructures internationales et peuvent traiter des données dans d’autres pays, y compris hors de Tunisie et hors de l’Union européenne, selon leurs propres conditions. Leurs documents relatifs à la protection des données décrivent les garanties qu’ils appliquent.</p>
+      <p>Nos prestataires techniques (Cloudflare, Google et, si vous l’utilisez, WhatsApp) exploitent des infrastructures internationales et peuvent traiter des données dans d’autres pays, y compris hors de Tunisie et hors de l’Union européenne, selon leurs propres conditions. Leurs documents relatifs à la protection des données décrivent les garanties qu’ils appliquent.</p>
       <p>Vous pouvez nous demander des informations sur les garanties applicables à ces transferts en écrivant à ${mail}.</p>`],
     ["Vos droits", `<p>Vous disposez des droits suivants sur vos données :</p>
       <ul><li><strong>Accès :</strong> savoir si nous détenons des données vous concernant et en obtenir une copie.</li>
@@ -1212,7 +1215,7 @@ export function privacyPage(lang, v) {
     ["Form submission and processing", `<ol><li>While you fill in the form, your answers are checked in your browser and stored there temporarily so they are not lost between steps. Nothing is sent at this stage.</li>
       <li>When you click “Send”, your answers are sent over an encrypted connection (HTTPS) to the website’s server function, run by our host Cloudflare.</li>
       <li>The server checks the request (format, size, anti-abuse protections), keeps only the fields the form provides for and checks every answer again.</li>
-      <li>If the request is valid, it saves it in the website’s database, hosted by Cloudflare, and, when email sending is enabled, also sends it by email, through the Resend service, to CDO Consulting’s address.</li>
+      <li>If the request is valid, it saves it in the website’s database, hosted by Cloudflare, and, when email sending is enabled, also sends it by email, through Cloudflare’s email sending service, to CDO Consulting’s address.</li>
       <li>The website only confirms sending if your request has actually been saved in the database or accepted by the email service. Otherwise an error message is shown, your answers stay in your browser and other contact options are offered.</li></ol>
       <p>The “Quick message” form on the Contact page follows the same path when you choose email (steps 2 to 5, with no draft stored in your browser). When you choose WhatsApp, nothing is sent to the website’s server: WhatsApp opens with your message prefilled (section 12).</p>
       <p>Once sent, your request is kept in the website’s database, which CDO Consulting consults through an administration area protected by authentication. It may also exist as an email in CDO Consulting’s mailbox and in the providers’ technical logs (section 15). No confirmation email is sent to you automatically.</p>`],
@@ -1222,9 +1225,8 @@ export function privacyPage(lang, v) {
       <li>We only use your email address to correspond with you about your request and any business relationship that follows.</li></ul>`],
     ["Third-party service providers", `<p>The website relies on a small number of providers, which process data only to deliver their service:</p>
       ${tbl(["Provider", "Role", "Data concerned"], [
-        ["Cloudflare, Inc.", "Website hosting, running the function that processes the form, storing requests in the website’s database (Cloudflare D1 service), authentication for the administration area, " + (config.cfAnalyticsToken ? "cookieless audience measurement (Cloudflare Web Analytics), " : "") + "infrastructure security", "Connection data; content of your request"],
-        ["Resend", "Delivery of the email containing your request", "Content of your request, email addresses"],
-        ["CDO Consulting’s email provider", "Receiving and storing CDO Consulting’s emails", "Emails received and exchanged"],
+        ["Cloudflare, Inc.", "Website hosting, running the function that processes the form, storing requests in the website’s database (Cloudflare D1 service), authentication for the administration area, sending the notification email for your request, receiving and forwarding emails sent to @consulting-cdo.com (Cloudflare Email Routing), " + tsProvider + (config.cfAnalyticsToken ? "cookieless audience measurement (Cloudflare Web Analytics), " : "") + "infrastructure security", "Connection data; content of your request"],
+        ["Google LLC (Gmail)", "CDO Consulting’s mailbox: receiving and storing emails, including those containing your requests", "Emails received and exchanged"],
         ["WhatsApp (Meta)", "Messaging, only if you choose this channel (section 12)", "Your messages, your number and your account name"],
       ])}
       <p>These providers apply their own terms and data protection documentation. The website loads no fonts, maps, videos or other content hosted by third parties, and its images are hosted with the website.</p>`],
@@ -1249,7 +1251,7 @@ export function privacyPage(lang, v) {
         ["Requests sent through the website’s forms", "Website database (Cloudflare D1)", "3 years from the last update of their follow-up, then deleted automatically"],
         ["Requests that did not lead to an engagement (form, email, WhatsApp)", "CDO Consulting’s mailbox", "3 years from the last contact"],
         ["Requests that led to an engagement", "CDO Consulting’s mailbox and files", "Duration of the contractual relationship, then the retention periods required by law"],
-        ["Connection logs and technical copies of emails", "Cloudflare, Resend", "According to these providers’ policies and configuration"],
+        ["Connection logs and technical copies of emails", "Cloudflare, Google (Gmail)", "According to these providers’ policies and configuration"],
         ["WhatsApp messages", "WhatsApp and CDO Consulting’s devices", "Periods stated above, subject to how WhatsApp itself operates"],
       ])}
       <p>The retention periods for requests are commitments made by CDO Consulting: when they expire, CDO Consulting deletes the data concerned. Requests saved in the website’s database are also deleted automatically when the stated period ends; they may be deleted earlier, in particular at your request.</p>
@@ -1268,7 +1270,7 @@ export function privacyPage(lang, v) {
       <ul><li>the CDO Consulting staff responsible for handling your request;</li><li>the technical providers described in section 11, within the limits of their service;</li><li>WhatsApp (Meta), if you choose this channel;</li><li>administrative or judicial authorities, only where required by law.</li></ul>
       <p>CDO Consulting does not sell or rent your data and does not pass it to any partner for commercial or advertising purposes.</p>`],
     ["International data processing", `<p>CDO Consulting is established in Tunisia: your requests are received and handled from Tunisia. If you write to us from France or another country, your data is therefore sent to a company located outside the European Union.</p>
-      <p>Our technical providers (Cloudflare, Resend and, if you use it, WhatsApp) operate international infrastructure and may process data in other countries, including outside Tunisia and outside the European Union, under their own terms. Their data protection documentation describes the safeguards they apply.</p>
+      <p>Our technical providers (Cloudflare, Google and, if you use it, WhatsApp) operate international infrastructure and may process data in other countries, including outside Tunisia and outside the European Union, under their own terms. Their data protection documentation describes the safeguards they apply.</p>
       <p>You can ask us for information about the safeguards applicable to these transfers by writing to ${mail}.</p>`],
     ["Your privacy rights", `<p>You have the following rights over your data:</p>
       <ul><li><strong>Access:</strong> find out whether we hold data about you and obtain a copy.</li>
