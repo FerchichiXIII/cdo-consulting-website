@@ -110,6 +110,8 @@ L'adresse temporaire `*.workers.dev` renvoie `X-Robots-Tag: noindex` pour ne pas
 
 Chaque demande envoyée par les formulaires est enregistrée dans une base **Cloudflare D1** (`cdo-leads`, liaison `DB`), créée automatiquement au premier déploiement (juridiction UE demandée dans `wrangler.jsonc`) ; la table est créée par le Worker au premier usage. Le tableau de bord permet de rechercher, filtrer, changer le statut (Nouvelle, En cours, Client, Sans suite), ajouter une note interne, supprimer une demande et exporter en CSV. Une tâche quotidienne supprime les demandes sans mise à jour depuis `RETENTION_DAYS` jours (3 ans par défaut).
 
+**En place (4 décembre 2026)** : équipe Zero Trust `cdo-consulting.cloudflareaccess.com`, application « CDO admin dashboard » (connexion par code reçu par email) sur `consulting-cdo.com/admin`, `consulting-cdo.com/api/admin` et les mêmes chemins sur l'adresse `workers.dev`. Accès autorisé : `dhiaouni.cdo@gmail.com` et `dhiaouni@consulting-cdo.com`. Pour ajouter une personne : *Zero Trust → Access → Applications → CDO admin dashboard → Policies*.
+
 L'accès est protégé par **Cloudflare Access** (gratuit jusqu'à 50 utilisateurs), et le Worker revérifie la signature du jeton. Tant que `ACCESS_TEAM_DOMAIN` et `ACCESS_AUD` ne sont pas définis, `/admin/` reste **fermé**. Mise en place :
 1. Cloudflare → *Zero Trust* (choisir un nom d'équipe, offre Free) → *Access → Applications → Add an application → Self-hosted*.
 2. Domaines : ajouter `cdo-consulting-website.dhiaouni-cdo.workers.dev` avec le chemin `admin`, puis la même chose avec le chemin `api/admin` (plus tard, idem pour `consulting-cdo.com`).
